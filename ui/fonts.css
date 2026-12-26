@@ -1,0 +1,19 @@
+@font-face{font-family:DPI-Poly;src:url(asset-0.woff2)}
+@font-face{font-family:DPI-Hewitt;font-weight:700;src:url(asset-1.woff2)}
+@font-face{font-family:DPI-Fell;src:url(asset-2.woff2)}
+
+/* Only the outer Foundry window lives outside the inventory shadow root. */
+#dolmenwood-party-inventory-window.dpi-fullscreen{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;transform:none!important;z-index:99990!important;
+}
+#dolmenwood-party-inventory-window.dpi-fullscreen > :is(.window-header,.window-resize-handle){display:none!important}
+#dolmenwood-party-inventory-window.dpi-fullscreen > .window-content{height:100%;border-radius:0}
+
+/* Keep the action inside the existing native header. */
+.window-header button[data-dpi-sheet]{
+  width:auto;max-width:46%;flex:0 1 auto;padding:0 6px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-size:var(--font-size-12,12px);line-height:1.2;
+}
+.window-header button[data-dpi-sheet] i{margin-right:4px}

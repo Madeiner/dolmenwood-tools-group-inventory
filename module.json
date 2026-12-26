@@ -1,0 +1,15 @@
+{
+  "id": "dolmenwood-party-inventory",
+  "title": "Dolmenwood Tools: Party Inventory",
+  "description": "A touch-friendly inventory for the active Dolmenwood party. Open Party Inventory in the Actors sidebar or press Alt+I.",
+  "version": "0.6.3",
+  "url": "https://github.com/Madeiner/dolmenwood-tools-group-inventory",
+  "manifest": "https://raw.githubusercontent.com/Madeiner/dolmenwood-tools-group-inventory/main/module.json",
+  "download": "https://github.com/Madeiner/dolmenwood-tools-group-inventory/archive/refs/heads/main.zip",
+  "compatibility": { "minimum": "14", "maximum": "14" },
+  "relationships": {
+    "systems": [{ "id": "dolmenwood", "type": "system", "compatibility": { "minimum": "2.7.1" } }]
+  },
+  "esmodules": ["main.mjs"],
+  "styles": ["ui/fonts.css"]
+}
