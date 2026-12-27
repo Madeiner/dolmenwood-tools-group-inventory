@@ -1,8 +1,11 @@
 export default {
+  "Use foraged item": "Usa oggetto raccolto",
+  "Roll": "Tira",
+  "Could not roll the dice.": "Impossibile effettuare il tiro.",
   "Use consumable": "Usa consumabile",
   "Use one {0} from {1}’s inventory?": "Usare un’unità di «{0}» dall’inventario di {1}?",
   "{0} used {1}.": "{0} ha usato {1}.",
-  "A consumable was used.": "È stato usato un consumabile.",
+  "An item was used.": "È stato usato un oggetto.",
   "Magical item": "Oggetto magico",
   "GM notes": "Note private del master",
   "Party Inventory · GM notes": "Inventario del gruppo · Note del master",

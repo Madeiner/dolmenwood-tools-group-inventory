@@ -1,3 +1,4 @@
+import {canConsumeType} from './changes.mjs';
 import {storeAppraisal,storeGMNote} from './appraisals.mjs';
 import {t} from './locale.mjs';
 import {settlement} from './planner.mjs';
@@ -536,7 +537,7 @@ export async function writeInventory(world,action,p,view){
       return updateItem(a,it,{'system.equipped':!!p.e&&!p.bag,'system.containerId':p.bag||''});
     case 'consume':{
       const q=it?.system.quantity;
-      check(it?.type==='Consumable'&&positive(q),stale);
+      check(canConsumeType(it?.type)&&positive(q),stale);
       const options={[ID]:{cause:'consume'}};
       if(q>1)return updateItem(a,it,{'system.quantity':q-1},options);
       check(await it.delete(options),t("Item removal was refused."));

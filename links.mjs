@@ -1,6 +1,6 @@
 // Display references only in the open detail view. Keep the original text for editing.
 export function descriptionLinks(box, text, actorUuid, itemId, t, signal) {
-  const pattern = /@UUID\[([^\]\r\n]+)\](?:\{([^{}\r\n]*)\})?/gi;
+  const pattern = /(?:@UUID\[([^\]\r\n]+)\]|\[\[[ \t]*\/r(?:oll)?[ \t]+([^\r\n]+?)\]\](?!\]))(?:\{([^{}\r\n]*)\})?/gi;
   const unavailable = t("Document unavailable or access denied.");
   const resolve = async uuid => {
     const relative = uuid.startsWith(".")
@@ -14,11 +14,15 @@ export function descriptionLinks(box, text, actorUuid, itemId, t, signal) {
   for (const match of text.matchAll(pattern)) {
     box.append(text.slice(start, match.index));
     start = match.index + match[0].length;
+    if (match[2]) {
+      appendRoll(box, match[2].trim(), match[3]?.trim(), actorUuid, t, signal);
+      continue;
+    }
     const [uuid, anchor] = match[1].trim().split("#", 2);
     const link = document.createElement("button");
     link.type = "button";
     link.className = "document-link";
-    link.textContent = match[2]?.trim() || t("Document");
+    link.textContent = match[3]?.trim() || t("Document");
     box.append(link);
     const active = () => !signal.aborted && link.closest("dialog")?.open && link.isConnected;
     const fail = () => {
@@ -29,7 +33,7 @@ export function descriptionLinks(box, text, actorUuid, itemId, t, signal) {
       message.textContent = " (" + unavailable + ")";
       link.after(message);
     };
-    if (!match[2]?.trim()) {
+    if (!match[3]?.trim()) {
       resolve(uuid).then(doc => {
         if (active() && doc?.name) link.textContent = doc.name;
       }).catch(() => {});
@@ -91,4 +95,38 @@ function presentSheet(sheet, signal) {
     cleanup();
     throw error;
   }
+}
+
+// Roll only on an explicit click. The inventory shadow root stops Foundry's
+// delegated click handlers, so use the configured dice and chat APIs directly.
+function appendRoll(box, formula, label, actorUuid, t, signal) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'document-link dice-link';
+  button.textContent = label || formula;
+  button.title = t('Roll') + ' ' + formula;
+  button.setAttribute('aria-label', label ? label + ' · ' + button.title : button.title);
+  const output = document.createElement('span');
+  output.setAttribute('role','status');
+  box.append(button, output);
+  button.onclick = async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    output.textContent = '';
+    try {
+      const actor = await foundry.utils.fromUuid(actorUuid);
+      if (signal.aborted || !button.isConnected || !button.closest('dialog')?.open) return;
+      if (!actor?.testUserPermission(game.user, 'OBSERVER')) throw new Error(t('Document unavailable or access denied.'));
+      const roll = foundry.dice.Roll.create(formula, actor.getRollData());
+      await roll.evaluate();
+      const speaker = foundry.documents.ChatMessage.getSpeaker({actor});
+      await roll.toMessage({speaker});
+      output.textContent = ' → ' + roll.total;
+    } catch (error) {
+      console.warn('Party Inventory: inline roll failed', error);
+      output.textContent = ' (' + t('Could not roll the dice.') + ')';
+    } finally {
+      button.disabled = false;
+    }
+  };
 }

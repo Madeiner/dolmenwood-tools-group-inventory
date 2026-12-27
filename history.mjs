@@ -1,3 +1,4 @@
+import {canConsumeType} from './changes.mjs';
 import {t,language,phrase} from './locale.mjs';
 
 // Capture the two clocks at the hook, before the delay for Party chat cards.
@@ -188,7 +189,7 @@ export function createHistory(id,canRead){
   function consumption(item,remaining,userId){
     // Identical supplies can be split between the pack and equipped gear.
     for(const other of item.parent.items.contents){
-      if(other.id!==item.id&&other.type==='Consumable'&&other.name===item.name)
+      if(other.id!==item.id&&other.type===item.type&&other.name===item.name)
         remaining+=other.system.quantity??1;
     }
     record(item.parent,userId,[['consume',item.name,remaining]],null,{itemId:item.id});
@@ -304,7 +305,7 @@ export function createHistory(id,canRead){
       items.set(item.uuid,now);
       if(!before)return;
       if(before.q!==now.q||before.name!==now.name||before.cp!==now.cp||before.unknown!==now.unknown||before.treasure!==now.treasure)notify({a,item,before,after:now});
-      if(options?.[id]?.cause==='consume'&&item.type==='Consumable'&&now.q===before.q-1){
+      if(options?.[id]?.cause==='consume'&&canConsumeType(item.type)&&now.q===before.q-1){
         consumption(item,now.q,userId);
         return;
       }
@@ -330,7 +331,7 @@ export function createHistory(id,canRead){
       items.delete(item.uuid);
       if(!('weightSlots' in item.system)||!canRead(item.parent))return;
       notify({a:item.parent,item,before:state(item)});
-      if(options?.[id]?.cause==='consume'&&item.type==='Consumable'&&item.system.quantity===1){
+      if(options?.[id]?.cause==='consume'&&canConsumeType(item.type)&&item.system.quantity===1){
         consumption(item,0,userId);
         return;
       }

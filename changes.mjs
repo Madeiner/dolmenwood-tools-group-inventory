@@ -1,5 +1,6 @@
 import {t,phrase,language} from './locale.mjs';
 
+export const canConsumeType=type=>type==='Consumable'||type==='Foraged';
 export const types=['Weapon','Armour','Gear','Treasure','Container','Foraged','Consumable'];
 export const resourceLabel=r=>r.defaultLabel===r.label?t(r.label):r.label;
 export function resourceUnits(item,type,resource){

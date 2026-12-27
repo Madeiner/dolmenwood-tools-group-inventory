@@ -1,4 +1,4 @@
-import {changeFeed,types} from './changes.mjs';
+import {changeFeed,types,canConsumeType} from './changes.mjs';
 import {t,phrase} from './locale.mjs';
 import {createHistory} from './history.mjs';
 import {writeInventory} from './writes.mjs';
@@ -180,8 +180,8 @@ export class FoundryInventory {
     for(const action of ['create','update','delete']){
       on(action+'Item',(item,patch,options)=>{
         const context=(action==='delete'?patch:options)?.[ID];
-        if(action!=='create'&&context?.cause==='consume'&&item.type==='Consumable'&&item.parent&&alerts()){
-          const text=canRead(item.parent)?phrase('{0} used {1}.',item.parent.name,item.name):t('A consumable was used.');
+        if(action!=='create'&&context?.cause==='consume'&&canConsumeType(item.type)&&item.parent&&alerts()){
+          const text=canRead(item.parent)?phrase('{0} used {1}.',item.parent.name,item.name):t('An item was used.');
           show([{key:'consume',text,loss:true}]);
         }
         if(relevant(item.parent))this.changed();
