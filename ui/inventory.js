@@ -66,6 +66,7 @@ if(live.pc)surface.dataset.pc='true';
 const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const glyphs={
+ consume:'<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8 3h8v3H8zM10 6v4a6.5 6.5 0 1 0 4 0V6"/><path d="M6 15q3-2 6 0t6 0"/></g><circle cx="11" cy="18" r="1"/>',
  splitZero:'<path d="M3 4h18v6H3zM3 14h10v6H3z" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="18" cy="17" rx="3" ry="4" fill="none" stroke="currentColor" stroke-width="2"/>',
  maximize:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 8h18"/>',
  restore:'<path d="M8 8V3h13v13h-5"/><rect x="3" y="8" width="13" height="13" rx="1"/>',
@@ -713,8 +714,12 @@ function treasureTotal(test,source=treasureItems(actor())){
  return `<span class="gold-total" title="${tr('Total value in gold pieces')}">${icon('coins')}${sum}</span>`;
 }
 const personalMark=it=>it.protected?`<span class="personal" title="${tr('Do not distribute')}">${icon('lock-keyhole')}</span>`:'';
+function displayName(it,cls){
+ const text=esc(it.name);
+ return it.magical?'<span class="'+cls+' magical" title="'+tr('Magical item')+'">'+text+'</span>':'<span class="'+cls+'">'+text+'</span>';
+}
 function itemLabel(it,priced){
- const name='<span class="item-name">'+esc(it.name)+'</span>';
+ const name=displayName(it,'item-name');
  if(it.unknown)return `<span class="priced-name">${name}<span class="unknown-mark" title="${tr('Unknown value')}" aria-label="${tr('Unknown value')}">?</span></span>`;
  if(!priced)return name;
  const value=gold(stackCopper(it));
@@ -729,7 +734,7 @@ function row(it,k){
  const label=itemLabel(it,treasureItem(it));
  return `<div class="item${slots(it)===0?' weightless':''}" data-action="item:${k}">
  ${btn('item:'+k,art(it.img)+label+personalMark(it),`${tr("Edit")} `+it.name,'identity')}
- ${it.t===6&&canEdit()?btn('consume:'+k,tr('Use'),tr('Use')+' · '+it.name,'consume',it.q<=0):'<span class="detail">'+esc(it.detail)+'</span>'}${charges(it)}<span class="item-weight">${weightText(slots(it))}</span>${quantityControl(it,k)}
+ ${it.t===6&&canEdit()?ib('consume:'+k,'consume',tr('Use')+' · '+it.name,'consume',it.q<=0):'<span class="detail">'+esc(it.detail)+'</span>'}${charges(it)}<span class="item-weight">${weightText(slots(it))}</span>${quantityControl(it,k)}
  ${stash()?ib('move:'+k,'arrow-right-left',`${tr("Take")} `+it.name,'quick',!transferAllowed()):ib('toggle:'+k,it.e?'store':'person',(it.e?`${tr("Stow")} `:`${tr("Equip")} `)+it.name,'quick',!canEdit())}
  </div>`;
 }
@@ -1032,11 +1037,11 @@ function createNative(e,bag){
  <div class="editor-line"><label class="slotbox"><span class="cap">${slotMode()?tr("Weight (slots)"):tr("Weight (coins)")}</span><input id="customSlots" type="number" min="0" step="1" max="99999" value="1" required></label>
  ${slotMode()?`<label class="slotbox"><span class="cap">${tr('Stack size')}</span><input id="newStack" type="number" inputmode="numeric" min="1" value="1" required></label>`:''}
  <label class="price"><span class="cap">${tr("Item type")}</span><select id="newItem">${choices.map(([type,name])=>`<option value="${type}">${tr(name)}</option>`).join('')}</select></label></div>
- ${unknownCheck()}
+ ${unknownCheck()}${itemExtras()}
  <div class="save-line">${btn('close',tr("Cancel"))}${submit(tr("Create item"))}</div>`,()=>{
   const type=$('newItem').value;
   perform('create',{type,name:$('customName').value.trim(),q:quantity(),
-   bag:bag?.bagId,e:!!e,weight:$('customSlots').valueAsNumber,stack:$('newStack')?.valueAsNumber??1,description:$('description').value.trim(),...priceInput()});
+   bag:bag?.bagId,e:!!e,weight:$('customSlots').valueAsNumber,stack:$('newStack')?.valueAsNumber??1,description:$('description').value.trim(),...priceInput(),...extraEdits()});
  });
  $('newItem').onchange=()=>{
   const container=$('newItem').value==='Container';
@@ -1215,7 +1220,7 @@ function summary(it){
  if(slotMode()&&it.stack>1&&(!canEdit()))info.push([tr("Stack size"),it.stack]);
  if(it.unknown)info.push([tr('Value'),tr('Unknown value')]);
  else if(!canEdit())info.push([tr("Value"),moneyText(it)]);
- return `<div class="item-title">${art(it.img)}<div class="wrap"><span class="small">${tr(types[it.t])}</span><div class="big">${esc(it.name)}</div></div></div>
+ return `<div class="item-title">${art(it.img)}<div class="wrap"><span class="small">${tr(types[it.t])}</span>${displayName(it,'big')}</div></div>
  <div class="desc">${esc(it.description||tr("No description yet."))}</div>
  <div class="facts">${info.map(([label,val])=>`<div><div class="small">${label}</div><b>${val}</b></div>`).join('')}</div>`;
 }
@@ -1231,7 +1236,7 @@ function editFields(it){
  <div class="note">${tr('Editing the description replaces its formatting with plain text.')}</div></details>`;
 }
 function itemEdits(it){
- const data=priceInput();
+ const data={...priceInput(),...extraEdits()};
  if($('slotWeight')){
   data.weight=$('slotWeight').valueAsNumber;
   data.stack=$('slotStack')?.valueAsNumber??it.stack;
@@ -1243,6 +1248,7 @@ function itemEdits(it){
 }
 function watchWeight(it){
  if(it.unknown&&gm())loadAppraisal(it);
+ if(gm()&&it.noteRef)loadGMNote(it.noteRef);
  if(!$('slotWeight'))return;
  const bag=parentBag(it),limit=bag?room(bag)+slots(it):Infinity;
  const update=()=>{
@@ -1265,8 +1271,30 @@ function watchWeight(it){
 }
 
 
+function itemExtras(it){
+ const magic='<label class="include-row"><input type="checkbox" id="magical" '+(it?.magical?'checked':'')+'>'+tr('Magical item')+'</label>';
+ if(!gm())return magic;
+ return magic+'<label class="spaced"><span class="cap">'+tr('GM notes')+'</span><textarea rows="3" maxlength="10000" autocomplete="off" id="gm-note" '+(it?.noteRef?'disabled':'')+'></textarea></label>';
+}
+async function loadGMNote(reference){
+ const field=$('gm-note');
+ try{
+  const note=await live.readGMNote(reference);
+  if(!field.isConnected||!gm())return;
+  field.defaultValue=note;
+  field.disabled=false;
+ }catch{
+  if(field.isConnected)field.placeholder=tr('GM notes unavailable. Check the private compendium and its permissions.');
+ }
+}
+function extraEdits(){
+ const data={magical:$('magical').checked};
+ const field=$('gm-note');
+ if(gm()&&field&&!field.disabled&&field.value!==field.defaultValue)data.gmNote=field.value;
+ return data;
+}
 function treasureCheck(it){
- return unknownCheck(it)+(it.t===3||(it.unknown&&!gm())?'':`<label class="include-row mark-treasure"><input type="checkbox" id="mark-treasure" ${it.treasure?'checked':''}>${tr("Mark as treasure (shows its value on the item row)")}</label>`)+
+ return itemExtras(it)+unknownCheck(it)+(it.t===3||(it.unknown&&!gm())?'':`<label class="include-row mark-treasure"><input type="checkbox" id="mark-treasure" ${it.treasure?'checked':''}>${tr("Mark as treasure (shows its value on the item row)")}</label>`)+
  `<label class="include-row"><input type="checkbox" id="no-distribute" ${it.protected?'checked':''}>${tr('Do not distribute (keeps this item with its owner and may limit optimization)')}</label>`+
  (isBag(it)?'<div class="note">'+tr('Also protects the contents of this container.')+'</div>':'');
 }
@@ -1383,7 +1411,7 @@ function settings(){
    ${live.desktop?clientSetting('startMaximized',tr('Open inventory full screen'))+'<div class="note">'+tr('Applies the next time you open the inventory on this desktop.')+'</div>':''}
    ${clientSetting('dragging',tr("Enable item dragging"))}
    <div class="note">${tr("Drag with a mouse or hold briefly on touchscreens.")}</div>
-   ${clientSetting('changeAlerts',tr("Coin and resource animations"))}
+   ${clientSetting('changeAlerts',tr("Coin, resource and consumable animations"))}
    ${clientSetting('speedAlerts',tr('Speed alerts'))}
    <div class="note">${tr('Highlight speed changes and warn when a party member slows down.')}</div>
    ${clientSetting('resources',tr("Show group resources and Party treasure"))}
@@ -1538,7 +1566,15 @@ function run(action){
  case 'load':speedDialog();break;
  case 'party-load':speedDialog(slowestMember());break;
  case 'consume':
-  if(canEdit()&&it?.t===6&&it.q>0)perform('consume',{uid:it.uid});
+  if(canEdit()&&it?.t===6&&it.q>0){
+   const prompt=phrase('Use one {0} from {1}’s inventory?',it.name,names[db.active]);
+   modal(tr('Use consumable'),'<p>'+esc(prompt)+'</p><div class="note">'+tr("Quantity")+' '+it.q+' → '+(it.q-1)+'</div>'+
+    '<div class="settings-actions">'+btn('close',tr('Cancel'))+btn('confirm-use:'+k,tr('Use'),'','primary')+'</div>');
+   $('modal').querySelector('.settings-actions [data-action=close]').focus();
+  }
+  break;
+ case 'confirm-use':
+  if($('modal').open&&canEdit()&&it?.t===6&&it.q>0)perform('consume',{uid:it.uid});
   break;
  case 'dec':case 'inc':
   if(live.pc&&canEdit()&&it&&!isBag(it)&&(cmd==='inc'||it.q>0))perform('quantity',{uid:it.uid,delta:cmd==='inc'?1:-1});

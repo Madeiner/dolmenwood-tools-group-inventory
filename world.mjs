@@ -1,5 +1,5 @@
 import {changeFeed,types} from './changes.mjs';
-import {t} from './locale.mjs';
+import {t,phrase} from './locale.mjs';
 import {createHistory} from './history.mjs';
 import {writeInventory} from './writes.mjs';
 
@@ -71,7 +71,9 @@ function inventoryItem(doc,actor,slots,brief){
   // Compute a fresh native key for these items on both preview and validation.
   const mergeable=actor.type==='Adventurer'&&(reference||doc.type==='Treasure'||base.treasure)&&
     !bag&&!s.equipped&&!protectedItem&&base.q>0&&base.w>0&&!s.charges?.max;
-  return {...base,uid:doc.id,protected:protectedItem,nativeEquipped:!!s.equipped,
+  return {...base,uid:doc.id,magical:doc.flags?.[ID]?.magical===true,
+    ...(game.user.isGM?{noteRef:doc.flags?.[ID]?.noteRef||null}:{}),
+    protected:protectedItem,nativeEquipped:!!s.equipped,
     description:description(doc),detail:t===0?s.damage||'':t===1?String(s.ac??''):'',bulk:s.bulk,
     charges:s.charges?.max>0?{value:s.charges.value??0,max:s.charges.max}:null,
     e:actor.type==='Adventurer'&&!bag&&!container&&!!s.equipped,containerId:container,
@@ -162,6 +164,8 @@ export class FoundryInventory {
     // Native price edits must not accidentally reveal an unidentified item.
     on('preUpdateItem',(item,patch)=>{
       if(!item.parent)return;
+      const note=patch.flags?.[ID]?.noteRef??patch['flags.'+ID+'.noteRef'];
+      if(!game.user.isGM&&note!==undefined&&note!==item.flags?.[ID]?.noteRef)return false;
       const hidden=item.flags?.[ID]?.unknownValue;
       const ref=patch.flags?.[ID]?.unknownValue??patch['flags.'+ID+'.unknownValue'];
       if(!game.user.isGM&&ref!==undefined&&ref!==hidden&&(ref||hidden))return false;
@@ -174,7 +178,14 @@ export class FoundryInventory {
       }
     });
     for(const action of ['create','update','delete']){
-      on(action+'Item',item=>{if(relevant(item.parent))this.changed()});
+      on(action+'Item',(item,patch,options)=>{
+        const context=(action==='delete'?patch:options)?.[ID];
+        if(action!=='create'&&context?.cause==='consume'&&item.type==='Consumable'&&item.parent&&alerts()){
+          const text=canRead(item.parent)?phrase('{0} used {1}.',item.parent.name,item.name):t('A consumable was used.');
+          show([{key:'consume',text,loss:true}]);
+        }
+        if(relevant(item.parent))this.changed();
+      });
       on(action+'ActiveEffect',effect=>{
         const parent=effect.parent;
         if(relevant(parent)||relevant(parent?.parent))this.changed();

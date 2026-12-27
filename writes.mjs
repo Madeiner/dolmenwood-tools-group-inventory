@@ -1,4 +1,4 @@
-import {storeAppraisal} from './appraisals.mjs';
+import {storeAppraisal,storeGMNote} from './appraisals.mjs';
 import {t} from './locale.mjs';
 import {settlement} from './planner.mjs';
 import {ID, owner, canRead, config, metals, stackKey} from './world.mjs';
@@ -509,9 +509,9 @@ export async function writeInventory(world,action,p,view){
   const a=resolve(view.active),it=p.uid?a.items.get(p.uid):null;
   // The compendium save is asynchronous. Recheck the actor before committing
   // a price change, including the contents and capacity of the destination.
-  async function conceal(name,previous){
+  async function privateRecord(save){
     check(game.user.isGM,denied);
-    const ref=await storeAppraisal(name,p,previous);
+    const ref=await save();
     const current=world.read({includeLog:false}).actors.find(row=>row.uuid===a.uuid);
     check(!world.stopped&&game.user.isGM&&owner(a)&&worldActor(a.uuid)===a&&
       JSON.stringify(current)===JSON.stringify(view.actors[view.active])&&
@@ -589,10 +589,13 @@ export async function writeInventory(world,action,p,view){
         updates['system.quantity']=p.q;
       }
       if(p.unknown){
-        updates['flags.'+ID+'.unknownValue']=await conceal(updates.name??it.name,previous);
+        updates['flags.'+ID+'.unknownValue']=await privateRecord(()=>storeAppraisal(updates.name??it.name,p,previous));
         updates['system.cost']=0;
         updates['system.costDenomination']='gp';
       }else if(previous&&p.unknown===false)updates['flags.'+ID+'.unknownValue']=false;
+      if(typeof p.magical==='boolean'&&!!it.flags?.[ID]?.magical!==p.magical)
+        updates['flags.'+ID+'.magical']=p.magical;
+      if(p.gmNote!==undefined)updates['flags.'+ID+'.noteRef']=await privateRecord(()=>storeGMNote(p.gmNote));
       return updateItem(a,it,updates);
     }
     case 'remove':{
@@ -615,9 +618,14 @@ export async function writeInventory(world,action,p,view){
       if(bag)roomFor(native,a,bag,{type,system},q,slots);
       const data={name:name.trim(),type,system};
       if(p.unknown){
-        data.flags={[ID]:{unknownValue:await conceal(data.name)}};
+        data.flags={[ID]:{unknownValue:await privateRecord(()=>storeAppraisal(data.name,p))}};
         system.cost=0;
         system.costDenomination='gp';
+      }
+      if(p.magical||p.gmNote!==undefined){
+        data.flags??={[ID]:{}};
+        if(p.magical===true)data.flags[ID].magical=true;
+        if(p.gmNote!==undefined)data.flags[ID].noteRef=await privateRecord(()=>storeGMNote(p.gmNote));
       }
       const [created]=await a.createEmbeddedDocuments('Item',[data]);
       check(created,t("Item creation was refused."));

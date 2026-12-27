@@ -98,17 +98,20 @@ export function showChanges(changes,overlay,session){
   const root=session?.root;
   const dialog=root?.getElementById('modal');
   const layer=dialog?.open?dialog:session?.host?.open?session.host:document.body;
-  const anchor=overlay?.bar??root?.getElementById('sticky');
+  const resources=root?.getElementById('resources');
+  const consumption=changes.some(change=>change.key==='consume');
+  const anchor=consumption&&resources?.offsetHeight?resources:overlay?.bar??root?.getElementById('sticky');
   const top=anchor?.getBoundingClientRect().bottom??12;
   const stack=layer.querySelectorAll(':scope > [data-dpi-change]').length;
   const box=document.createElement('div');
   box.dataset.dpiChange='';
   box.setAttribute('role','status');
   box.style.cssText='all:initial;position:fixed;z-index:100000;display:flex;align-items:center;flex-direction:column;gap:4px;pointer-events:none;max-width:95vw;width:max-content';
-  let center;
+  const bounds=anchor?.getBoundingClientRect();
+  let center=consumption&&bounds?bounds.left+bounds.width/2:undefined;
   for(const {key,text,loss} of changes){
     const local=key==='coins'?'.purse':key==='treasure'?'.party-treasure':'[data-action="'+key+'"]';
-    const target=overlay?.target(key)??root?.querySelector(local);
+    const target=key==='consume'?null:overlay?.target(key)??root?.querySelector(local);
     if(target&&target.offsetWidth&&!flashed.has(target)){
       flashed.add(target);
       const rect=target.getBoundingClientRect();

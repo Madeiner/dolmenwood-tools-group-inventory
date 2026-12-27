@@ -1,4 +1,4 @@
-import {readAppraisal} from './appraisals.mjs';
+import {readAppraisal,readGMNote} from './appraisals.mjs';
 import {showChanges} from './changes.mjs';
 import {ID, FoundryInventory, canRead} from './world.mjs';
 import {registerInventoryOnly, startInventoryOnly, stopInventoryOnly, userForm} from './inventory-only.mjs';
@@ -233,7 +233,7 @@ async function open(focusUuid) {
       speedAt:(...args)=>world.speedAt(...args),
       dropData:event=>foundry.applications.ux.TextEditor.implementation.getDragEventData(event),
       preferences,resetPosition,refresh:()=>world.changed(),focusUuid,
-      readAppraisal,sectionChoices:view=>world.sectionChoices(view),
+      readAppraisal,readGMNote,sectionChoices:view=>world.sectionChoices(view),
       setPreference:(key,value)=>game.settings.set(ID,key,value),
       setAutoOpen: checked => game.settings.set(ID, 'autoOpen', checked),
       execute: (action, data, view) => world.execute(action, data, view),

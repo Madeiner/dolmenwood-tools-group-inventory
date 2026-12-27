@@ -1020,7 +1020,6 @@ main{margin-top:12px}
 .desc button.document-link:disabled {background:#695f55;cursor:default}
 
 /* The use action occupies the otherwise empty damage/armour column. */
-.item-block.with-use{--detail-col:max(42px,3.1em)}
 .item button.consume{
  justify-self:center;min-height:30px;padding:4px 6px;border-radius:5px;
  background:#315841;color:white;font:700 var(--fs12)/1.1 var(--sans);text-transform:uppercase;
@@ -1038,4 +1037,21 @@ main{margin-top:12px}
 @container inventory (max-width:1050px){
  .larger-text .equipment-stack{display:contents}
  .larger-text .weightless-panel{order:1}
+}
+
+.item-block.with-use{--detail-col:38px}
+.item button.consume{width:32px;height:32px;padding:4px}
+.consume .glyph{width:22px;height:22px}
+.magical{
+ display:inline-block;max-width:100%;padding:2px 6px;border-radius:5px;
+ background:#183c5e;color:#a8e3ff;box-shadow:0 0 4px #409ef888;
+ overflow-wrap:anywhere;line-height:1.25;
+}
+.magical::before{content:"✦ ";color:#d7f6ff}
+@media (prefers-reduced-motion:no-preference){
+ .magical{animation:dpi-magic 2.8s ease-in-out infinite alternate}
+}
+@keyframes dpi-magic{
+ from{box-shadow:0 0 3px #4397ee88}
+ to{box-shadow:0 0 9px #2689f5bb,inset 0 0 6px #4baaf54d;text-shadow:0 0 5px #69c5ff}
 }

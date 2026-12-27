@@ -72,7 +72,7 @@ export function registerDisplay(onChange, reset) {
   for (const [key,name,hint,initial] of [
     ['splitZero',t('Separate weightless items'),t('Show items that occupy no slots in a separate section.'),false],
     ['startMaximized',t('Open inventory full screen'),t('Applies the next time you open the inventory on this desktop.'),false],
-    ['changeAlerts',t('Coin and resource animations'),t('Flash counters and show changes below the party bar on this device.'),true],
+    ['changeAlerts',t('Coin, resource and consumable animations'),t('Flash counters and show changes below the party bar on this device.'),true],
     ['speedAlerts',t("Speed alerts"),t("Show changes to the slowest speed on the party bar and warn when a member slows down."),true],
     ['dragging',t("Enable item dragging"),t("Drag with a mouse or hold briefly on touchscreens."),true],
     ['resources',t("Show group resources in Party Inventory"),t("Include the Party treasure and supplies row in this inventory."),true],
