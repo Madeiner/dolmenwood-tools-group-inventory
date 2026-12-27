@@ -5,7 +5,7 @@
   "version": "0.6.3",
   "url": "https://github.com/Madeiner/dolmenwood-tools-group-inventory",
   "manifest": "https://raw.githubusercontent.com/Madeiner/dolmenwood-tools-group-inventory/main/module.json",
-  "download": "https://github.com/Madeiner/dolmenwood-tools-group-inventory/archive/refs/heads/main.zip",
+  "download": "https://raw.githubusercontent.com/Madeiner/dolmenwood-tools-group-inventory/main/dist/dolmenwood-party-inventory-0.6.3.zip",
   "compatibility": { "minimum": "14", "maximum": "14" },
   "relationships": {
     "systems": [{ "id": "dolmenwood", "type": "system", "compatibility": { "minimum": "2.7.1" } }]
