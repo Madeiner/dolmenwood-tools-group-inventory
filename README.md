@@ -31,7 +31,7 @@ Requires **Foundry VTT 14** and **Dolmenwood 2.7.1 or later** with **Slots** as 
 2. Paste this address into **Manifest URL** and click **Install**.
 
    ```text
-   https://raw.githubusercontent.com/Madeiner/dolmenwood-tools-group-inventory/main/module.json
+   https://github.com/Madeiner/dolmenwood-tools-group-inventory/releases/latest/download/module.json
    ```
 
 3. Enable the module in **Manage Modules** and select the active party in Dolmenwood.
