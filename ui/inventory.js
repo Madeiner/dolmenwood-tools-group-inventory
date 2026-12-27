@@ -66,6 +66,7 @@ if(live.pc)surface.dataset.pc='true';
 const $=id=>root.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const glyphs={
+ splitZero:'<path d="M3 4h18v6H3zM3 14h10v6H3z" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="18" cy="17" rx="3" ry="4" fill="none" stroke="currentColor" stroke-width="2"/>',
  maximize:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 8h18"/>',
  restore:'<path d="M8 8V3h13v13h-5"/><rect x="3" y="8" width="13" height="13" rx="1"/>',
  refresh:'<path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -94,6 +95,7 @@ let cachedPlan;
 let busy=false,pending=false;
 let prefs=live.preferences();
 function updatePreferences(next){
+ const splitChanged=prefs.splitZero!==next.splitZero;
  const changed=surface.lang!==language();
  const reopen=$('modal').open&&!!$('pref-dragging');
  const languageChanged=prefs.clientLanguage!==next.clientLanguage||prefs.worldLanguage!==next.worldLanguage;
@@ -111,6 +113,7 @@ function updatePreferences(next){
   updateRoster();
   render();
  }
+ if(splitChanged&&!changed)render();
  if(reopen&&(changed||languageChanged))settings();
  if(!prefs.dragging)finishDrag();
  if(prefs.speedAlerts===false){
@@ -726,7 +729,7 @@ function row(it,k){
  const label=itemLabel(it,treasureItem(it));
  return `<div class="item${slots(it)===0?' weightless':''}" data-action="item:${k}">
  ${btn('item:'+k,art(it.img)+label+personalMark(it),`${tr("Edit")} `+it.name,'identity')}
- <span class="detail">${esc(it.detail)}</span>${charges(it)}<span class="item-weight">${weightText(slots(it))}</span>${quantityControl(it,k)}
+ ${it.t===6&&canEdit()?btn('consume:'+k,tr('Use'),tr('Use')+' · '+it.name,'consume',it.q<=0):'<span class="detail">'+esc(it.detail)+'</span>'}${charges(it)}<span class="item-weight">${weightText(slots(it))}</span>${quantityControl(it,k)}
  ${stash()?ib('move:'+k,'arrow-right-left',`${tr("Take")} `+it.name,'quick',!transferAllowed()):ib('toggle:'+k,it.e?'store':'person',(it.e?`${tr("Stow")} `:`${tr("Equip")} `)+it.name,'quick',!canEdit())}
  </div>`;
 }
@@ -738,25 +741,27 @@ function toggleGroup(bagId){
  if(!collapsed.delete(id))collapsed.add(id);
  render();
 }
-function bagRow(bag,k){
+const splitting=()=>prefs.splitZero&&!stash();
+const zeroBag=bag=>splitting()&&slots(bag)===0&&contents(bag).every(it=>slots(it)===0);
+function bagRow(bag,k,zero=false){
  const closed=collapsed.has(groupId(bag.bagId));
  const load=used(bag),free=room(bag);
  return `<div class="item bagrow" data-place="bag${k}" data-action="item:${k}">
  ${btn('item:'+k,art(bag.img)+itemLabel(bag,treasureItem(bag))+personalMark(bag),`${tr("Edit")} `+bag.name,'identity')}
- ${treasureTotal(treasureItem,contents(bag))}
+ ${treasureTotal(it=>treasureItem(it)&&(!splitting()||zero===(slots(it)===0)),contents(bag))}
  <span class="capacity ${free<=0?'atmax':''}">${weightText(load)} / ${bag.infiniteCapacity?'∞':bag.capacitySlots} ${unitName()}</span>
  ${ib('fold:'+k,closed?'chevron-right':'chevron-down',(closed?`${tr("Expand")} `:`${tr("Collapse")} `)+bag.name,'quick')}
- </div>${closed?'':'<div class="inside" data-place="bag'+k+'">'+(groups(false,bag.bagId)||'<div class="note" style="padding:8px 14px">'+tr("Empty · Drop items here")+'</div>')+'</div>'}`;
+ </div>${closed?'':'<div class="inside" data-place="bag'+k+'">'+(groups(false,bag.bagId,zero)||(contents(bag).length?'<div class="note">'+tr('Contents in Weightless items')+'</div>':'')||'<div class="note" style="padding:8px 14px">'+tr("Empty · Drop items here")+'</div>')+'</div>'}`;
 }
-function groups(e,id){
+function groups(e,id,zero=false){
  const rows=itemIndex(actor()).groups.get(id??e);
  if(!rows)return '';
  return types.map((t,i)=>{
- const entries=rows[i];
- if(!entries)return '';
+ const entries=splitting()?rows[i]?.filter(({it})=>(slots(it)===0)===zero):rows[i];
+ if(!entries?.length)return '';
  const hasCharges=entries.some(({it})=>it.charges?.max>0);
  const chargeHeading=hasCharges?`<span title="${tr('Charges remaining')}" aria-label="${tr('Charges remaining')}">${icon('bolt')}</span>`:'';
- return `<div class="item-block${hasCharges?' with-charges':''}${i<2?' with-detail':''}"><div class="group ${t}"><b>${t==='Weapon'?tr("Weapons"):tr(t)}</b><span>${tr(['DMG','AC'][i]||'')}</span>${chargeHeading}<span class="item-weight" title="${tr("Weight in")} ${unitName()}" aria-label="${tr("Weight in")} ${unitName()}">${icon('load')}</span><span>${tr("Qty")}</span></div>${entries.map(({it,k})=>row(it,k)).join('')}</div>`;
+ return `<div class="item-block${hasCharges?' with-charges':''}${i<2?' with-detail':i===6&&canEdit()?' with-use':''}"><div class="group ${t}"><b>${t==='Weapon'?tr("Weapons"):tr(t)}</b><span>${tr(['DMG','AC'][i]||'')}</span>${chargeHeading}<span class="item-weight" title="${tr("Weight in")} ${unitName()}" aria-label="${tr("Weight in")} ${unitName()}">${icon('load')}</span><span>${tr("Qty")}</span></div>${entries.map(({it,k})=>row(it,k)).join('')}</div>`;
  }).join('');
 }
 function slotGauge(e,load){
@@ -846,8 +851,20 @@ function speedDialog(selected=db.active){
  select(selected,false);
 }
 
+function weightlessPanel(){
+ if(!splitting())return '';
+ const section=(name,rows,place)=>rows?'<div class="zero-group" data-place="'+place+'"><div class="zero-title">'+esc(name)+'</div>'+rows+'</div>':'';
+ let rows=section(tr('Equipped'),groups(true,null,true),'eq')+section(tr('Stowed'),groups(false,null,true),'st');
+ for(const [k,bag] of actor().items.entries()){
+  if(!isBag(bag))continue;
+  rows+=zeroBag(bag)?bagRow(bag,k,true):section(bag.name,groups(false,bag.bagId,true),'bag'+k);
+ }
+ if(!rows)return '';
+ const heading='<span class="section-title">'+tr('Weightless items')+'</span>'+treasureTotal(it=>slots(it)===0);
+ return panel('splitZero',heading,rows,'','weightless-panel');
+}
 function list(e,load){
- const bags=e?'':actor().items.map((it,k)=>isBag(it)?bagRow(it,k):'').join('');
+ const bags=e?'':actor().items.map((it,k)=>isBag(it)&&!zeroBag(it)?bagRow(it,k):'').join('');
  const loose=groups(e);
  const open=!collapsed.has(groupId());
  const divider=bags&&loose?btn('loose',icon(open?'chevron-down':'chevron-right')+tr("Unsorted"),tr("Toggle unsorted items"),'loose'):'';
@@ -856,7 +873,7 @@ function list(e,load){
  const weight=stash()||!slotMode()
   ?loadLabel(actor().items.reduce((sum,it)=>sum+(it.e===e&&!parentBag(it)?.ignoreEncumbrance?slots(it):0),0))
   :slotGauge(e,load);
- const heading='<span class="section-title">'+title+'</span><span class="section-totals">'+weight+treasureTotal(it=>it.e===e)+'</span>';
+ const heading='<span class="section-title">'+title+'</span><span class="section-totals">'+weight+treasureTotal(it=>it.e===e&&(!splitting()||slots(it)!==0))+'</span>';
  return panel(stash()?'package-open':e?'person':'store',heading,rows||`<div class="empty">${tr("No items here.")}</div>`,canEdit()?btn('add:'+Number(e),icon('plus'),`${tr("Add to")} `+title,'add-gear'):'',stash()?'full':'',e?'eq':'st');
 }
 
@@ -1012,7 +1029,7 @@ function createNative(e,bag){
  form(`<label><span class="cap">${tr("Name")}</span><input id="customName" maxlength="80" autocomplete="off" required></label>
  <div class="editor-line">${valueFields({cost:0,costDenomination:'gp'})}<div class="qtybox"><span class="cap">${tr("Quantity")}</span>${step(1,999)}</div></div>
  <label class="spaced"><span class="cap">${tr("Description")}</span><textarea rows="3" id="description" placeholder="${tr("Optional notes…")}" maxlength="4000"></textarea></label>
- <div class="editor-line"><label class="slotbox"><span class="cap">${slotMode()?tr("Weight (slots)"):tr("Weight (coins)")}</span><input id="customSlots" type="number" min="0" step="0.1" max="99999" value="1" required></label>
+ <div class="editor-line"><label class="slotbox"><span class="cap">${slotMode()?tr("Weight (slots)"):tr("Weight (coins)")}</span><input id="customSlots" type="number" min="0" step="1" max="99999" value="1" required></label>
  ${slotMode()?`<label class="slotbox"><span class="cap">${tr('Stack size')}</span><input id="newStack" type="number" inputmode="numeric" min="1" value="1" required></label>`:''}
  <label class="price"><span class="cap">${tr("Item type")}</span><select id="newItem">${choices.map(([type,name])=>`<option value="${type}">${tr(name)}</option>`).join('')}</select></label></div>
  ${unknownCheck()}
@@ -1066,9 +1083,10 @@ function renderHeader(unread){
   $('resources').setAttribute('aria-label',tr('Group resources'));
   dock.setAttribute('aria-label',tr('Go to Stowed Items'));
   for(let i=0;i<4;i++)coins[i]=tr(['Copper','Silver','Gold','Pellucidium'][i]);
- const refresh=ib('refresh','refresh',tr('Refresh inventory'));
+ const split=ib('split-zero','splitZero',tr('Separate weightless items'));
  const resize=live.desktop?ib('window-mode',live.windowed?'maximize':'restore',live.windowed?tr('Maximize inventory'):tr('Restore window')):'';
- $('tools').innerHTML=refresh+resize+btn('log',icon('history')+`<span>${tr("Activity Log")}</span>`+badge(unread.length),tr("Activity Log")+unreadLabel(unread.length))+ib('settings','settings',tr("Settings"));
+ $('tools').innerHTML=split+resize+btn('log',icon('history')+`<span>${tr("Activity Log")}</span>`+badge(unread.length),tr("Activity Log")+unreadLabel(unread.length))+ib('settings','settings',tr("Settings"));
+ $('tools').querySelector('[data-action="split-zero"]').setAttribute('aria-pressed',String(!!prefs.splitZero));
  if(!live.only&&!live.windowed)$('tools').innerHTML+=ib('exit','x',tr("Return to Foundry"));
  renderTabs(unread);
  highlightWarning();
@@ -1091,7 +1109,9 @@ function render(){
  const linkedPC=extra()&&!stash()?'<div class="full">'+storagePanel()+'</div>':'';
  $('pocket-row').innerHTML=pocketBar(loadStats);
  $('optimizer-row').innerHTML=partyActions();
- $('sheet').innerHTML=linkedPC+(stash()?storagePanel()+(actor().hasCoins?coinUI:''):list(true,loadStats))+list(false,loadStats);
+ const zero=weightlessPanel();
+ const left=stash()?storagePanel()+(actor().hasCoins?coinUI:''):list(true,loadStats);
+ $('sheet').innerHTML=linkedPC+(zero?'<div class="equipment-stack">'+left+zero+'</div>':left)+list(false,loadStats);
  if(!stash()){
   const weight=$('sheet').querySelector('section[data-place=st] h2 .section-totals').outerHTML;
   dock.innerHTML=icon('store')+tr("Stowed Items")+weight+`<span class="dock-action">${tr("Go to stowed")}</span>`+icon('chevron-down');
@@ -1123,7 +1143,19 @@ function step(n,max,min=1){
 }
 function form(body,fn){
  $('form').innerHTML=body;
- $('form').onsubmit=event=>{event.preventDefault();fn()};
+ const node=$('form'),weight=node.querySelector('#slotWeight,#customSlots');
+ // Use whole-number spinner steps while accepting existing fractional weights.
+ node.noValidate=!!weight;
+ node.onsubmit=event=>{
+  event.preventDefault();
+  if(weight){
+   weight.step='any';
+   const valid=node.reportValidity();
+   weight.step='1';
+   if(!valid)return;
+  }
+  fn();
+ };
 }
 function quantity(){return $('amount').valueAsNumber}
 function stackHint(it){
@@ -1190,7 +1222,7 @@ function summary(it){
 function editFields(it){
  const stack=`<label><span class="cap">${tr('Stack size')}</span><input id="slotStack" type="number" inputmode="numeric" min="1" step="1" value="${it.stack}" required></label>`;
  const weights=slotMode()?`<div class="slot-editor">
- <label><span class="cap">${tr('Weight (slots)')}</span><input id="slotWeight" type="number" inputmode="decimal" min="0" step="0.1" value="${it.w}" required></label>
+ <label><span class="cap">${tr('Weight (slots)')}</span><input id="slotWeight" type="number" inputmode="decimal" min="0" step="1" value="${it.w}" required></label>
  ${isBag(it)?'':stack}<div><span class="cap">${tr('Total slots')}</span><output id="slotTotal" aria-live="polite"></output></div></div>
  <div id="slotStatus" class="note"></div>`:'';
  return weights+`<details class="wording"><summary>${tr('Edit name and description')}</summary>
@@ -1339,6 +1371,7 @@ function settings(){
   const picker=(key,caption,choices)=>`<label class="spaced"><span class="cap">${caption}</span><select id="pref-${key}">${choices.map(([value,name])=>`<option value="${value}" ${value===prefs[key]?'selected':''}>${name}</option>`).join('')}</select></label>`;
   const languages=[['en','English'],['it','Italiano']];
   modal(tr("Settings"),`<p>${tr("Signed in as")} <b>${esc(db.mode)}</b></p>
+  ${btn('refresh',icon('refresh')+tr('Refresh inventory'),'','row')}
   <div class="flex language-options">
   ${gm()?picker('worldLanguage',tr('World language'),languages):''}
   ${picker('clientLanguage',tr('This device'),[['default',tr('World default')],...languages])}
@@ -1488,7 +1521,11 @@ function run(action){
    arrange();
   }
   break;
+ case 'split-zero':
+  live.setPreference('splitZero',!prefs.splitZero).catch(()=>say(tr('Could not save your preference.')));
+  break;
  case 'refresh':
+  closeModal();
   live.refresh();
   refreshLive(undefined,true);
   say(tr('Inventory refreshed.'));
@@ -1500,6 +1537,9 @@ function run(action){
  case 'res':resource(k);break;
  case 'load':speedDialog();break;
  case 'party-load':speedDialog(slowestMember());break;
+ case 'consume':
+  if(canEdit()&&it?.t===6&&it.q>0)perform('consume',{uid:it.uid});
+  break;
  case 'dec':case 'inc':
   if(live.pc&&canEdit()&&it&&!isBag(it)&&(cmd==='inc'||it.q>0))perform('quantity',{uid:it.uid,delta:cmd==='inc'?1:-1});
   break;
@@ -1757,7 +1797,7 @@ root.addEventListener('pointerdown',e=>{
  }
  if(!prefs.dragging||!transferAllowed())return;
  const row=e.target.closest('.item');
- if(!row||e.target.closest('.quick,.quantity-control'))return;
+ if(!row||e.target.closest('.quick,.quantity-control,.consume'))return;
  const index=Number(row.dataset.action.split(':')[1]);
  const d=drag={id:e.pointerId,x:e.clientX,y:e.clientY,row,index,it:actor().items[index],from:db.active,touch:e.pointerType==='touch',moved:false};
  if(d.touch)d.timer=setTimeout(()=>beginDrag(d),320);

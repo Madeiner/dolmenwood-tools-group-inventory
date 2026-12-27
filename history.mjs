@@ -40,6 +40,12 @@ function activity(actor,message){
   if(!Array.isArray(message))return actor+' · '+message;
   const [head,...details]=message;
   const [type]=head;
+  if(type==='consume'){
+    const [,name,left]=head;
+    if(!left)return phrase('{0} used the last unit of {1}.',actor,quoted(name));
+    if(left===1)return phrase('{0} used one unit of {1}. One left.',actor,quoted(name));
+    return phrase('{0} used one unit of {1}. {2} left.',actor,quoted(name),left);
+  }
   if(type==='Added {0} × {1}')return phrase('{0} received {1}.',actor,stack(head[2],head[1]));
   if(type==='Added {0} × {1} · {2} each'||type==='Removed {0} × {1}'){
     const [,q,name,price]=head;
@@ -179,6 +185,14 @@ export function createHistory(id,canRead){
       name:item.name,notes:item.system.notes,weight:item.system.weightSlots??0,stack:item.system.stackSize??1,
       protected:!!item.flags?.[id]?.noDistribute,price:unknown?null:price(item.system),capacity:[item.system.capacitySlots,item.system.capacityCoins].join('/')};
   };
+  function consumption(item,remaining,userId){
+    // Identical supplies can be split between the pack and equipped gear.
+    for(const other of item.parent.items.contents){
+      if(other.id!==item.id&&other.type==='Consumable'&&other.name===item.name)
+        remaining+=other.system.quantity??1;
+    }
+    record(item.parent,userId,[['consume',item.name,remaining]],null,{itemId:item.id});
+  }
   function receipt(item,data){
     return data.unknown||item.flags?.[id]?.unknownValue?[['Added {0} × {1}',data.q,item.name]]:
       [['Added {0} × {1} · {2} each',data.q,item.name,data.price]];
@@ -290,6 +304,10 @@ export function createHistory(id,canRead){
       items.set(item.uuid,now);
       if(!before)return;
       if(before.q!==now.q||before.name!==now.name||before.cp!==now.cp||before.unknown!==now.unknown||before.treasure!==now.treasure)notify({a,item,before,after:now});
+      if(options?.[id]?.cause==='consume'&&item.type==='Consumable'&&now.q===before.q-1){
+        consumption(item,now.q,userId);
+        return;
+      }
       if(before.q!==now.q)details.push(['Quantity {0} → {1}',before.q,now.q]);
       if(before.name!==now.name)details.push(['Renamed from {0}',before.name]);
       if(before.notes!==now.notes)details.push(['Description updated']);
@@ -312,6 +330,10 @@ export function createHistory(id,canRead){
       items.delete(item.uuid);
       if(!('weightSlots' in item.system)||!canRead(item.parent))return;
       notify({a:item.parent,item,before:state(item)});
+      if(options?.[id]?.cause==='consume'&&item.type==='Consumable'&&item.system.quantity===1){
+        consumption(item,0,userId);
+        return;
+      }
       record(item.parent,userId,[['Removed {0} × {1}',item.system.quantity??1,item.name]],null,{context:eventContext(options,id)});
     });
     on('updateActor',(a,changes,options,userId)=>{

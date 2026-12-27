@@ -87,7 +87,6 @@ h2 button{margin-left:auto;min-width:44px;min-height:42px;color:white}
 .Armour{background:#d0e4ef}
 .Treasure{background:#f3e5b7}
 .item{border-top:1px solid #dfcfbd;min-height:55px;cursor:pointer;background:#fffbf4;font-size:var(--fs17)}
-.item:nth-child(odd){background:#fcf5e9}
 .item>.identity{text-align:left;justify-content:flex-start;gap:12px;min-height:54px;width:100%;overflow-wrap:anywhere;padding:4px 0}
 .identity .art,.identity>.i{--size:35px;width:35px}
 .item .detail{font-size:var(--fs15);color:#715546}
@@ -760,7 +759,7 @@ main{margin-top:12px}
 #optimizer-row .optimize{border-radius:4px;border:1px solid #d5b798;gap:7px;min-height:38px;padding:4px;line-height:1.15;text-wrap:balance;background:#fffbf2;color:#583721}
 #optimizer-row .optimize:hover{background:#eddec3}
 #optimizer-row:not(:empty)+main{margin-top:9px}
-.tools :is([data-action=refresh],[data-action=window-mode]) .glyph{fill:none;stroke:currentColor}
+[data-action=refresh] .glyph,.tools [data-action=window-mode] .glyph{fill:none;stroke:currentColor}
 .inventory-view[data-maximized] .page{max-width:none}
 .pace-controls{display:flex;align-items:center;gap:5px;flex:none}
 .pace-controls .speed-button{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:3px 9px;min-height:42px;font:700 var(--fs11)/1.1 var(--sans);text-transform:uppercase}
@@ -1019,3 +1018,24 @@ main{margin-top:12px}
 .desc button.document-link::before {content:"↗ ";font-size:.85em}
 .desc button.document-link:is(:hover,:focus-visible) {background:#923a25;text-decoration:underline}
 .desc button.document-link:disabled {background:#695f55;cursor:default}
+
+/* The use action occupies the otherwise empty damage/armour column. */
+.item-block.with-use{--detail-col:max(42px,3.1em)}
+.item button.consume{
+ justify-self:center;min-height:30px;padding:4px 6px;border-radius:5px;
+ background:#315841;color:white;font:700 var(--fs12)/1.1 var(--sans);text-transform:uppercase;
+}
+.item button.consume:hover{background:#20452e}
+.item button.consume:disabled{opacity:.5}
+.tools [data-action=split-zero][aria-pressed=true]{background:#315841;color:#fff;border-color:#264c36}
+.equipment-stack{display:grid;min-width:0;gap:14px;grid-template-columns:minmax(0,1fr)}
+.weightless-panel>h2{background:#416450;color:#fff}
+.zero-title{padding:6px 12px;font:700 var(--fs14)/1.2 var(--sans);overflow-wrap:anywhere;background:#dce7dc;color:#28432f}
+@container inventory (max-width:740px){
+ .equipment-stack{display:contents}
+ .weightless-panel{order:1}
+}
+@container inventory (max-width:1050px){
+ .larger-text .equipment-stack{display:contents}
+ .larger-text .weightless-panel{order:1}
+}

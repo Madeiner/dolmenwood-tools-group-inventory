@@ -1,4 +1,12 @@
 export default {
+  "Use": "Usa",
+  "Weightless items": "Oggetti a peso zero",
+  "Separate weightless items": "Separa gli oggetti a peso zero",
+  "Show items that occupy no slots in a separate section.": "Mostra in una sezione separata gli oggetti che non occupano slot.",
+  "Contents in Weightless items": "Contenuto in Oggetti a peso zero",
+  "{0} used the last unit of {1}.": "{0} ha usato l’ultima unità di {1}.",
+  "{0} used one unit of {1}. One left.": "{0} ha usato un’unità di {1}. Ne resta una.",
+  "{0} used one unit of {1}. {2} left.": "{0} ha usato un’unità di {1}. Ne restano {2}.",
   "Document": "Documento",
   "Document unavailable or access denied.": "Documento non disponibile o accesso negato.",
   "The unit price of {0} in {1}’s inventory changed.": "È cambiato il prezzo unitario di {0} nell’inventario di {1}.",

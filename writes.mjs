@@ -534,6 +534,14 @@ export async function writeInventory(world,action,p,view){
       if(p.bag)roomFor(native,a,p.bag,it,it.system.quantity,slots);
       if(p.e)a.warnIfIncompatibleSize?.(it);
       return updateItem(a,it,{'system.equipped':!!p.e&&!p.bag,'system.containerId':p.bag||''});
+    case 'consume':{
+      const q=it?.system.quantity;
+      check(it?.type==='Consumable'&&positive(q),stale);
+      const options={[ID]:{cause:'consume'}};
+      if(q>1)return updateItem(a,it,{'system.quantity':q-1},options);
+      check(await it.delete(options),t("Item removal was refused."));
+      return;
+    }
     case 'quantity':{
       check(it&&it.type!=='Container'&&[1,-1].includes(p.delta)&&valid(it.system.quantity),stale);
       const q=it.system.quantity+p.delta;
