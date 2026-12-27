@@ -1010,3 +1010,12 @@ main{margin-top:12px}
 @container inventory (max-width:335px){.inventory-view[data-pc] header .brand{display:none}}
 #form .qtybox[hidden],#form label[hidden]{display:none}
 .log-cause{display:block;color:#763122;font:700 var(--fs14)/1.4 var(--sans);margin-bottom:3px}
+
+.desc button.document-link {
+ display:inline;min-height:0;height:auto;width:auto;margin:0;padding:0 .28em;
+ font:inherit;font-weight:bold;line-height:inherit;white-space:normal;
+ border:0;border-radius:3px;background:#503627;color:#fff4da;cursor:pointer;
+}
+.desc button.document-link::before {content:"↗ ";font-size:.85em}
+.desc button.document-link:is(:hover,:focus-visible) {background:#923a25;text-decoration:underline}
+.desc button.document-link:disabled {background:#695f55;cursor:default}

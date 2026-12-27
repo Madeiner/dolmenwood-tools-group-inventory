@@ -1,4 +1,6 @@
 export default {
+  "Document": "Documento",
+  "Document unavailable or access denied.": "Documento non disponibile o accesso negato.",
   "The unit price of {0} in {1}’s inventory changed.": "È cambiato il prezzo unitario di {0} nell’inventario di {1}.",
   "The GM revealed the unit price of {0} in {1}’s inventory as {2}.": "Il GM ha rivelato che {0} nell’inventario di {1} vale {2} per unità.",
   "The GM hid the value of {0} in {1}’s inventory.": "Il GM ha nascosto il valore di {0} nell’inventario di {1}.",

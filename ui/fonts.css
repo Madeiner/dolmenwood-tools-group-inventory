@@ -17,3 +17,9 @@
   text-overflow:ellipsis;font-size:var(--font-size-12,12px);line-height:1.2;
 }
 .window-header button[data-dpi-sheet] i{margin-right:4px}
+
+dialog.dpi-document-layer {
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;background:transparent;overflow:auto;color:inherit;
+}
+dialog.dpi-document-layer::backdrop {background:#24171255}
