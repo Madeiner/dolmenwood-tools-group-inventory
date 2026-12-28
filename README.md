@@ -1,13 +1,12 @@
 # Dolmenwood Tools: Party Inventory
 
 **Foundry VTT 14 · Dolmenwood 2.7.1 or later · Slots encumbrance · English and Italian**
-A Foundry module to easily track inventories of multiple characters -- made specifically to work on tables, phones, and web clients.
+
+A Foundry module to easily track inventories of multiple characters -- made specifically to work on tables, phones, and web clients. Includes many QoL options like logs for every item movement or transaction, showing weightless items as separate tab, counting total party treasure and resources, a lockable Stash inventory 
 
 Who can carry the loot without slowing everyone down? How much light is left? Party Inventory brings the active party’s equipment, money and supplies into one window. Changes go straight to the characters’ Dolmenwood sheets.
 
 ![Astrid’s inventory with equipped and stowed gear, a backpack, weightless items and party supply totals](docs/images/party-inventory.png)
-
-*In this example, Astrid has filled all seven equipped slots. Her backpack holds seven of ten slots, including two platinum ingots worth 800 gp together.*
 
 ## Keep the party in view
 
