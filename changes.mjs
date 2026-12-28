@@ -4,11 +4,24 @@ export const canConsumeType=type=>type==='Consumable'||type==='Foraged';
 export const kinds=['Weapon','Armor','Item','Treasure','Container','Foraged','Consumable'];
 export const types=['Weapon','Armour','Gear','Treasure','Container','Foraged','Consumable'];
 export const resourceLabel=r=>r.defaultLabel===r.label?t(r.label):r.label;
+// Babele 2.9 stores the source name on imported documents. Reading persisted
+// metadata also works without the module and never requires a compendium lookup.
+export function resourceAlias(doc){
+  const original=doc.flags?.babele?.originalName ??
+    (globalThis.game?.modules?.get?.('babele')?.active ? doc.originalName : undefined);
+  return typeof original==='string'&&original.trim()&&original!==doc.name?original.trim():undefined;
+}
+export function resourceRule(item,type,resource){
+  if(!item)return;
+  const find=name=>{
+    const normalized=name.trim().toLowerCase();
+    return resource.rules.find(([match,,kind])=>(!kind||kind===type)&&match.trim().toLowerCase()===normalized);
+  };
+  return find(item.name)??(item.resourceAlias?find(item.resourceAlias):undefined);
+}
 export function resourceUnits(item,type,resource){
-  if(!item)return 0;
-  const name=item.name.trim().toLowerCase();
-  const rule=resource.rules.find(([match,,kind])=>match.trim().toLowerCase()===name&&(!kind||kind===type));
-  return item.q*(rule?.[1]||0);
+  const rule=resourceRule(item,type,resource);
+  return rule?item.q*rule[1]:0;
 }
 const purse=c=>BigInt(c.copper??0)+10n*BigInt(c.silver??0)+100n*BigInt(c.gold??0)+1000n*BigInt(c.pellucidium??0);
 const amount=cp=>{

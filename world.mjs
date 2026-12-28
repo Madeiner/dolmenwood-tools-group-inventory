@@ -1,4 +1,4 @@
-import {changeFeed,types,canConsumeType,kinds} from './changes.mjs';
+import {resourceAlias,changeFeed,types,canConsumeType,kinds} from './changes.mjs';
 import {t,phrase} from './locale.mjs';
 import {createHistory} from './history.mjs';
 import {writeInventory} from './writes.mjs';
@@ -43,6 +43,18 @@ function image(path) {
   } catch {}
 }
 const descriptions=new WeakMap();
+// Only replace Foundry's own placeholder in the inventory view.
+function itemImage(path){
+  const img=image(path);
+  if(!img)return;
+  const url=new URL(img.src);
+  if(url.origin===location.origin&&url.pathname.endsWith('/icons/svg/item-bag.svg')){
+    const base='icons/svg/item-bag.svg';
+    const route=foundry.utils.getRoute?.(base)??base;
+    if(url.pathname==='/'+base||url.pathname===new URL(route,document.baseURI).pathname)return;
+  }
+  return img;
+}
 function description(doc){
   const notes=doc.system.notes;
   if(!notes)return '';
@@ -56,7 +68,7 @@ function inventoryItem(doc,actor,slots,brief){
   const s=doc.system,t=kinds.indexOf(doc.type),bag=doc.type==='Container';
   const reference=doc.flags?.[ID]?.unknownValue;
   const base={
-    name:doc.name,img:image(doc.img)??'box',t,treasure:doc.flags?.[ID]?.treasure===true,
+    name:doc.name,resourceAlias:resourceAlias(doc),img:itemImage(doc.img)??'box',t,treasure:doc.flags?.[ID]?.treasure===true,
     unknown:!!reference,
     ...(reference?(game.user.isGM&&!brief?{appraisal:reference}:{}):
       {cost:s.cost??0,costDenomination:s.costDenomination||'gp'}),
@@ -73,7 +85,7 @@ function inventoryItem(doc,actor,slots,brief){
   return {...base,uid:doc.id,magical:doc.flags?.[ID]?.magical===true,
     ...(game.user.isGM?{noteRef:doc.flags?.[ID]?.noteRef||null}:{}),
     protected:protectedItem,nativeEquipped:!!s.equipped,
-    description:description(doc),detail:t===0?s.damage||'':t===1?String(s.ac??''):'',bulk:s.bulk,
+    description:description(doc),notesHTML:s.notes,detail:t===0?s.damage||'':t===1?String(s.ac??''):'',bulk:s.bulk,
     charges:s.charges?.max>0?{value:s.charges.value??0,max:s.charges.max}:null,
     e:actor.type==='Adventurer'&&!bag&&!container&&!!s.equipped,containerId:container,
     ...(bag?{bagId:doc.id,capacitySlots:(slots?s.capacitySlots:s.capacityCoins)??0,

@@ -1074,3 +1074,18 @@ main{margin-top:12px}
 #coin-reason{width:100%;margin-bottom:8px}
 .opt-pair .optimize.give,#optimizer-row .optimize.give{color:#226440}
 .opt-pair .optimize.pay,#optimizer-row .optimize.pay{color:#a12720}
+img.native-art[data-item-fallback]{filter:drop-shadow(0 0 1px #291b10aa)}
+
+.inventory-view[data-foundry] .desc.formatted {white-space:normal}
+.formatted p,.formatted ul,.formatted ol,.formatted blockquote {margin:.4em 0}
+.formatted :is(ul,ol) {padding-inline-start:1.55em}
+.formatted ul {list-style:disc}
+.formatted ol {list-style:decimal}
+.formatted :is(b,strong) {font-weight:bold}
+.formatted :is(i,em) {font-style:italic}
+.formatted > :first-child {margin-top:0}
+.formatted > :last-child {margin-bottom:0}
+.formatted table {border-collapse:collapse;max-width:100%}
+.formatted :is(th,td) {border:1px solid #aa9576;padding:.2em .4em}
+.formatted pre {white-space:pre-wrap}
+#editNotes {min-height:6em;max-height:18em;overflow:auto;overflow-wrap:anywhere;user-select:text;cursor:text;border:1px solid #aa9576;border-radius:4px;padding:.45em;background:#fff9ed;line-height:1.4}

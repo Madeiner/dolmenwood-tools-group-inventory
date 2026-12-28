@@ -1,4 +1,4 @@
-import {canConsumeType,kinds,types} from './changes.mjs';
+import {resourceAlias,canConsumeType,kinds,types} from './changes.mjs';
 import {t,language,phrase} from './locale.mjs';
 
 // Capture the two clocks at the hook, before the delay for Party chat cards.
@@ -109,7 +109,7 @@ function causeText(context){
     return title+' #'+context.batch+' · '+context.speed+' → '+context.next;
   }
   if(context.rollback)return t('Transaction rollback');
-  return context.cause==='give'?t('Give coins'):context.cause==='pay'?t('Pay someone'):'';
+  return ['give','pay'].includes(context.cause)?t('Monetary transaction'):'';
 }
 function eventContext(options,id){
   const data=options?.[id];
@@ -203,7 +203,7 @@ export function createHistory(id,canRead){
       if(hidden.get(item.uuid)!==item.name)conceal(item);
     }else hidden.delete(item.uuid);
     return {unknown,cp:unknown?0n:value(item.system),q:item.system.quantity??1,e:item.system.equipped,bag:item.system.containerId,treasure:!!item.flags?.[id]?.treasure,
-      name:item.name,notes:item.system.notes,weight:item.system.weightSlots??0,stack:item.system.stackSize??1,
+      name:item.name,resourceAlias:resourceAlias(item),notes:item.system.notes,weight:item.system.weightSlots??0,stack:item.system.stackSize??1,
       protected:!!item.flags?.[id]?.noDistribute,price:unknown?null:price(item.system),capacity:[item.system.capacitySlots,item.system.capacityCoins].join('/')};
   };
   function consumption(item,remaining,userId){
@@ -358,7 +358,7 @@ export function createHistory(id,canRead){
       const before=items.get(item.uuid),now=state(item),details=[];
       items.set(item.uuid,now);
       if(!before)return;
-      if(before.q!==now.q||before.name!==now.name||before.cp!==now.cp||before.unknown!==now.unknown||before.treasure!==now.treasure)notify({a,item,before,after:now});
+      if(before.q!==now.q||before.name!==now.name||before.resourceAlias!==now.resourceAlias||before.cp!==now.cp||before.unknown!==now.unknown||before.treasure!==now.treasure)notify({a,item,before,after:now});
       if(options?.[id]?.cause==='consume'&&canConsumeType(item.type)&&now.q===before.q-1){
         consumption(item,now.q,userId);
         return;

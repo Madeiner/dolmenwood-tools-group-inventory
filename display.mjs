@@ -321,7 +321,12 @@ export function createOverlay(world, {partySummary:summarize,partyDetails,markup
         el.setAttribute('aria-label',label);
         el.setAttribute('role','img');
         if(img?.src){
-          const image=document.createElement('img');image.src=img.src;image.alt='';el.append(image);
+          const image=document.createElement('img');
+          image.onerror=()=>{
+            const fallback=/^[a-z-]+$/.test(img.fallback)?img.fallback:'box';
+            el.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-'+fallback+'"/></svg>';
+          };
+          image.src=img.src;image.alt='';el.append(image);
         }else if(Number.isInteger(img)){
           const sprite=document.createElement('i');sprite.className='art';
           sprite.style.backgroundImage='url("'+new URL('./ui/asset-3.png',import.meta.url).href+'")';

@@ -1,41 +1,44 @@
 # Dolmenwood Tools: Party Inventory
 
-Manage the active party’s gear, coins, and treasure in one place. Changes appear directly on Dolmenwood character sheets. The interface supports English and Italian on desktop, tablet, and phone.
+**Foundry VTT 14 · Dolmenwood 2.7.1 or later · Slots encumbrance · English and Italian**
 
-## Key features
+Who can carry the loot without slowing everyone down? How much light is left? Party Inventory brings the active party’s equipment, money and supplies into one window. Changes go straight to the characters’ Dolmenwood sheets.
 
-### Inventory and travel
+![Astrid’s inventory with equipped and stowed gear, a backpack, weightless items and party supply totals](docs/images/party-inventory.png)
 
-- **Character tabs** — Switch between party members, equip or stow gear, manage containers, and adjust quantities and charges.
-- **Item transfers** — Move gear between characters or give someone part of a stack.
-- **Encumbrance** — Compare character speeds and see how many equipped and stowed slots each adventurer can use at their current speed.
-- **Load optimization** — Preview who would receive which items or coins and how fast the party would travel. The optimizer minimizes transfers and skips items marked **Do not distribute**.
+*In this example, Astrid has filled all seven equipped slots. Her backpack holds seven of ten slots, including two platinum ingots worth 800 gp together.*
 
-### Money and supplies
+## Keep the party in view
 
-- **Coins and payments** — Give coins to another character or preview a payment before spending party funds.
-- **Treasure** — Mark valuables to show their worth in gold. The GM can hide an item’s value and exclude it from the total until it’s revealed.
-- **Shared resources** — Set up counters for supplies such as torches and rations, then choose which inventories count toward each total.
+![Compact overlay showing the slowest speed, coin and treasure values, occupied slots and supplies](docs/images/party-overlay.png)
 
-### At the table
+The movable overlay stays visible when you close the inventory. Hover over a total to see the breakdown by character. Here the party travels at speed 20 and has nine torches, twelve hours of lantern light and seven rations.
 
-- **Party overlay** — Keep party speed, coin and treasure values, occupied slots, and supplies visible during play. Optional animations highlight changes.
-- **Shared displays** — The GM can choose which character tabs everyone sees and enable inventory-only mode for selected users.
-- **Activity log** — Review the last 400 entries, including item transfers, quantity changes, and moves made by the optimizer.
+## Install
 
-## Installation
-
-Requires **Foundry VTT 14** and **Dolmenwood 2.7.1 or later** with **Slots** as the encumbrance method.
-
-1. In Foundry Setup, open **Add-on Modules → Install Module**.
-2. Paste this address into **Manifest URL** and click **Install**.
+1. In Foundry Setup, open **Add-on Modules → Install Module**. Paste this **Manifest URL** and click **Install**.
 
    ```text
    https://github.com/Madeiner/dolmenwood-tools-group-inventory/releases/latest/download/module.json
    ```
 
-3. Enable the module in **Manage Modules** and select the active party in Dolmenwood.
+2. Launch your Dolmenwood world and enable **Dolmenwood Tools: Party Inventory** in **Manage Modules**.
+3. Select the active party in Dolmenwood and set the encumbrance method to **Slots**. Other methods disable Party Inventory.
+4. Press **Alt+I** or open **Party Inventory** from the Actors sidebar, the overlay or a party member’s Inventory tab.
 
-## Getting started
+## During play
 
-Press **Alt+I** or open **Party Inventory** from the **Actors** sidebar, the party overlay, or a party member’s **Inventory** tab.
+| When you need to… | What to do |
+| --- | --- |
+| Pack for a journey | Switch character tabs to equip or stow gear, move items into containers and adjust quantities or charges. Show weightless items separately if you prefer. |
+| Share the load | Transfer an item or part of a stack. When the party can move faster, use **Optimize** to preview the proposed transfers and the resulting speed. Mark personal gear **Do not distribute** to keep it with its owner. |
+| Track supplies | Choose which inventories contribute to each counter. Use multipliers to track hours of light or days of food. |
+| Divide treasure | Give coins to a character, preview a party payment or mark valuables as treasure. The GM can keep an appraisal private until the value is revealed. |
+| Use an item | Read its formatted description, follow document links and roll dice or saving throws for the character carrying it. You can leave another token selected on the map. |
+| Check what changed | Open **Activity Log** to review up to 400 recent entries on this client, including transfers and changes made by the optimizer. |
+
+## Around the table
+
+- **GM controls.** Choose which character tabs the group sees, keep private item notes and enable inventory-only mode for selected users.
+- **Personal preferences.** Adjust text size, window size and overlay visibility on each device. The layout supports mouse and touch input.
+- **Translations.** The interface supports English and Italian. Babele is optional. Resource rules can match an item’s original name when Babele provides it, so a translated torch can still count toward the party’s supply.

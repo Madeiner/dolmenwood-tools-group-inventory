@@ -1,3 +1,4 @@
+import {formattedNotes} from './description.mjs';
 import {canConsumeType,kinds} from './changes.mjs';
 import {storeAppraisal,storeGMNote} from './appraisals.mjs';
 import {t} from './locale.mjs';
@@ -607,7 +608,7 @@ export async function writeInventory(world,action,p,view){
       }
       if(p.description!==undefined){
         check(typeof p.description==='string'&&p.description.length<=30000,t('Check item details.'));
-        updates['system.notes']=foundry.utils.escapeHTML(p.description).replaceAll('\n','<br>');
+        updates['system.notes']=p.formatted ? formattedNotes(p.description) : foundry.utils.escapeHTML(p.description).replaceAll('\n','<br>');
       }
       if(slots&&p.weight!==undefined){
         check(validWeight(p.weight)&&positive(p.stack),t('Check slot weight and stack size.'));

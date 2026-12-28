@@ -1,6 +1,7 @@
+import {formattedNotes} from '../description.mjs';
 import {descriptionLinks} from '../links.mjs';
 import {LOG_LIMIT} from '../history.mjs';
-import {resourceLabel,resourceUnits,types,canConsumeType,kinds} from '../changes.mjs';
+import {resourceLabel,resourceUnits,resourceRule,types,canConsumeType,kinds} from '../changes.mjs';
 import {t as tr, language, phrase} from '../locale.mjs';
 import {planInventory, settlement} from '../planner.mjs';
 export const markup = "\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0\" height=\"0\" style=\"position:absolute\"><defs><symbol id=\"i-history\" viewBox=\"0 0 24 24\">\n  <path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" />\n  <path d=\"M3 3v5h5\" />\n  <path d=\"M12 7v5l4 2\" />\n</symbol>\n<symbol id=\"i-settings\" viewBox=\"0 0 24 24\">\n  <path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" />\n  <circle cx=\"12\" cy=\"12\" r=\"3\" />\n</symbol>\n<symbol id=\"i-backpack\" viewBox=\"0 0 24 24\">\n  <path d=\"M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\" />\n  <path d=\"M8 10h8\" />\n  <path d=\"M8 18h8\" />\n  <path d=\"M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6\" />\n  <path d=\"M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2\" />\n</symbol>\n<symbol id=\"i-user-round\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"8\" r=\"5\" />\n  <path d=\"M20 21a8 8 0 0 0-16 0\" />\n</symbol>\n<symbol id=\"i-weight\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"5\" r=\"3\" />\n  <path d=\"M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z\" />\n</symbol>\n<symbol id=\"i-coins\" viewBox=\"0 0 24 24\">\n  <circle cx=\"8\" cy=\"8\" r=\"6\" />\n  <path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\" />\n  <path d=\"M7 6h1v4\" />\n  <path d=\"m16.71 13.88.7.71-2.82 2.82\" />\n</symbol>\n<symbol id=\"i-plus\" viewBox=\"0 0 24 24\">\n  <path d=\"M5 12h14\" />\n  <path d=\"M12 5v14\" />\n</symbol>\n<symbol id=\"i-minus\" viewBox=\"0 0 24 24\">\n  <path d=\"M5 12h14\" />\n</symbol>\n<symbol id=\"i-arrow-down\" viewBox=\"0 0 24 24\">\n  <path d=\"M12 5v14\" />\n  <path d=\"m19 12-7 7-7-7\" />\n</symbol>\n<symbol id=\"i-arrow-up\" viewBox=\"0 0 24 24\">\n  <path d=\"m5 12 7-7 7 7\" />\n  <path d=\"M12 19V5\" />\n</symbol>\n<symbol id=\"i-arrow-right-left\" viewBox=\"0 0 24 24\">\n  <path d=\"m16 3 4 4-4 4\" />\n  <path d=\"M20 7H4\" />\n  <path d=\"m8 21-4-4 4-4\" />\n  <path d=\"M4 17h16\" />\n</symbol>\n<symbol id=\"i-arrow-right\" viewBox=\"0 0 24 24\">\n  <path d=\"M5 12h14\" />\n  <path d=\"m12 5 7 7-7 7\" />\n</symbol>\n<symbol id=\"i-chevron-right\" viewBox=\"0 0 24 24\">\n  <path d=\"m9 18 6-6-6-6\" />\n</symbol>\n<symbol id=\"i-chevron-down\" viewBox=\"0 0 24 24\">\n  <path d=\"m6 9 6 6 6-6\" />\n</symbol>\n<symbol id=\"i-box\" viewBox=\"0 0 24 24\">\n  <path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" />\n  <path d=\"m3.3 7 8.7 5 8.7-5\" />\n  <path d=\"M12 22V12\" />\n</symbol>\n<symbol id=\"i-package-open\" viewBox=\"0 0 24 24\">\n  <path d=\"M12 22v-9\" />\n  <path d=\"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z\" />\n  <path d=\"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13\" />\n  <path d=\"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z\" />\n</symbol>\n<symbol id=\"i-x\" viewBox=\"0 0 24 24\">\n  <path d=\"M18 6 6 18\" />\n  <path d=\"m6 6 12 12\" />\n</symbol>\n<symbol id=\"i-check\" viewBox=\"0 0 24 24\">\n  <path d=\"M20 6 9 17l-5-5\" />\n</symbol>\n<symbol id=\"i-lock-keyhole\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"16\" r=\"1\" />\n  <rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\" />\n  <path d=\"M7 10V7a5 5 0 0 1 10 0v3\" />\n</symbol>\n<symbol id=\"i-lock-keyhole-open\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"16\" r=\"1\" />\n  <rect width=\"18\" height=\"12\" x=\"3\" y=\"10\" rx=\"2\" />\n  <path d=\"M7 10V7a5 5 0 0 1 9.33-2.5\" />\n</symbol>\n<symbol id=\"i-pencil\" viewBox=\"0 0 24 24\">\n  <path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" />\n  <path d=\"m15 5 4 4\" />\n</symbol>\n<symbol id=\"i-trash-2\" viewBox=\"0 0 24 24\">\n  <path d=\"M3 6h18\" />\n  <path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\" />\n  <path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\" />\n  <line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\" />\n  <line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\" />\n</symbol>\n<symbol id=\"i-rotate-ccw\" viewBox=\"0 0 24 24\">\n  <path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" />\n  <path d=\"M3 3v5h5\" />\n</symbol>\n<symbol id=\"i-hand-coins\" viewBox=\"0 0 24 24\">\n  <path d=\"M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17\" />\n  <path d=\"m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\" />\n  <path d=\"m2 16 6 6\" />\n  <circle cx=\"16\" cy=\"9\" r=\"2.9\" />\n  <circle cx=\"6\" cy=\"5\" r=\"3\" />\n</symbol>\n<symbol id=\"i-sliders-horizontal\" viewBox=\"0 0 24 24\">\n  <line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\" />\n  <line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\" />\n  <line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\" />\n  <line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\" />\n  <line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\" />\n  <line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\" />\n  <line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\" />\n  <line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\" />\n  <line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\" />\n</symbol>\n<symbol id=\"i-scroll-text\" viewBox=\"0 0 24 24\">\n  <path d=\"M15 12h-5\" />\n  <path d=\"M15 8h-5\" />\n  <path d=\"M19 17V5a2 2 0 0 0-2-2H4\" />\n  <path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />\n</symbol>\n<symbol id=\"i-book-open\" viewBox=\"0 0 24 24\">\n  <path d=\"M12 7v14\" />\n  <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\" />\n</symbol>\n<symbol id=\"i-sword\" viewBox=\"0 0 24 24\">\n  <polyline points=\"14.5 17.5 3 6 3 3 6 3 17.5 14.5\" />\n  <line x1=\"13\" x2=\"19\" y1=\"19\" y2=\"13\" />\n  <line x1=\"16\" x2=\"20\" y1=\"16\" y2=\"20\" />\n  <line x1=\"19\" x2=\"21\" y1=\"21\" y2=\"19\" />\n</symbol>\n<symbol id=\"i-shirt\" viewBox=\"0 0 24 24\">\n  <path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z\" />\n</symbol>\n<symbol id=\"i-gem\" viewBox=\"0 0 24 24\">\n  <path d=\"M6 3h12l4 6-10 13L2 9Z\" />\n  <path d=\"M11 3 8 9l4 13 4-13-3-6\" />\n  <path d=\"M2 9h20\" />\n</symbol>\n<symbol id=\"i-shield\" viewBox=\"0 0 24 24\">\n  <path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />\n</symbol>\n<symbol id=\"i-menu\" viewBox=\"0 0 24 24\">\n  <line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\" />\n  <line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\" />\n  <line x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\" />\n</symbol>\n<symbol id=\"i-scale\" viewBox=\"0 0 24 24\">\n  <path d=\"m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\" />\n  <path d=\"m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\" />\n  <path d=\"M7 21h10\" />\n  <path d=\"M12 3v18\" />\n  <path d=\"M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2\" />\n</symbol>\n<symbol id=\"i-undo-2\" viewBox=\"0 0 24 24\">\n  <path d=\"M9 14 4 9l5-5\" />\n  <path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\" />\n</symbol>\n<symbol id=\"i-flask-round\" viewBox=\"0 0 24 24\">\n  <path d=\"M10 2v6.292a7 7 0 1 0 4 0V2\" />\n  <path d=\"M5 15h14\" />\n  <path d=\"M8.5 2h7\" />\n</symbol>\n<symbol id=\"i-grip-vertical\" viewBox=\"0 0 24 24\">\n  <circle cx=\"9\" cy=\"12\" r=\"1\" />\n  <circle cx=\"9\" cy=\"5\" r=\"1\" />\n  <circle cx=\"9\" cy=\"19\" r=\"1\" />\n  <circle cx=\"15\" cy=\"12\" r=\"1\" />\n  <circle cx=\"15\" cy=\"5\" r=\"1\" />\n  <circle cx=\"15\" cy=\"19\" r=\"1\" />\n</symbol>\n<symbol id=\"i-wheat\" viewBox=\"0 0 24 24\">\n  <path d=\"M2 22 16 8\" />\n  <path d=\"M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z\" />\n  <path d=\"M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z\" />\n  <path d=\"M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z\" />\n  <path d=\"M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z\" />\n  <path d=\"M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z\" />\n  <path d=\"M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z\" />\n  <path d=\"M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z\" />\n</symbol>\n<symbol id=\"i-droplet\" viewBox=\"0 0 24 24\">\n  <path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\" />\n</symbol>\n<symbol id=\"i-target\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <circle cx=\"12\" cy=\"12\" r=\"6\" />\n  <circle cx=\"12\" cy=\"12\" r=\"2\" />\n</symbol>\n<symbol id=\"i-circle-help\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" />\n  <path d=\"M12 17h.01\" />\n</symbol>\n<symbol id=\"i-users-round\" viewBox=\"0 0 24 24\">\n  <path d=\"M18 21a8 8 0 0 0-16 0\" />\n  <circle cx=\"10\" cy=\"8\" r=\"5\" />\n  <path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\" />\n</symbol>\n<symbol id=\"i-chevron-up\" viewBox=\"0 0 24 24\">\n  <path d=\"m18 15-6-6-6 6\" />\n</symbol>\n<symbol id=\"i-castle\" viewBox=\"0 0 24 24\">\n  <path d=\"M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z\" />\n  <path d=\"M18 11V4H6v7\" />\n  <path d=\"M15 22v-4a3 3 0 0 0-3-3a3 3 0 0 0-3 3v4\" />\n  <path d=\"M22 11V9\" />\n  <path d=\"M2 11V9\" />\n  <path d=\"M6 4V2\" />\n  <path d=\"M18 4V2\" />\n  <path d=\"M10 4V2\" />\n  <path d=\"M14 4V2\" />\n</symbol>\n<symbol id=\"i-boxes\" viewBox=\"0 0 24 24\">\n  <path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z\" />\n  <path d=\"m7 16.5-4.74-2.85\" />\n  <path d=\"m7 16.5 5-3\" />\n  <path d=\"M7 16.5v5.17\" />\n  <path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z\" />\n  <path d=\"m17 16.5-5-3\" />\n  <path d=\"m17 16.5 4.74-2.85\" />\n  <path d=\"M17 16.5v5.17\" />\n  <path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z\" />\n  <path d=\"M12 8 7.26 5.15\" />\n  <path d=\"m12 8 4.74-2.85\" />\n  <path d=\"M12 13.5V8\" />\n</symbol>\n<symbol id=\"i-flame\" viewBox=\"0 0 24 24\">\n  <path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\" />\n</symbol>\n<symbol id=\"i-sun\" viewBox=\"0 0 24 24\">\n  <circle cx=\"12\" cy=\"12\" r=\"4\" />\n  <path d=\"M12 2v2\" />\n  <path d=\"M12 20v2\" />\n  <path d=\"m4.93 4.93 1.41 1.41\" />\n  <path d=\"m17.66 17.66 1.41 1.41\" />\n  <path d=\"M2 12h2\" />\n  <path d=\"M20 12h2\" />\n  <path d=\"m6.34 17.66-1.41 1.41\" />\n  <path d=\"m19.07 4.93-1.41 1.41\" />\n</symbol>\n<symbol id=\"i-sparkles\" viewBox=\"0 0 24 24\">\n  <path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" />\n  <path d=\"M20 3v4\" />\n  <path d=\"M22 5h-4\" />\n  <path d=\"M4 17v2\" />\n  <path d=\"M5 18H3\" />\n</symbol>\n<symbol id=\"i-pickaxe\" viewBox=\"0 0 24 24\">\n  <path d=\"M14.531 12.469 6.619 20.38a1 1 0 1 1-3-3l7.912-7.912\" />\n  <path d=\"M15.686 4.314A12.5 12.5 0 0 0 5.461 2.958 1 1 0 0 0 5.58 4.71a22 22 0 0 1 6.318 3.393\" />\n  <path d=\"M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z\" />\n  <path d=\"M19.686 8.314a12.501 12.501 0 0 1 1.356 10.225 1 1 0 0 1-1.751-.119 22 22 0 0 0-3.393-6.319\" />\n</symbol>\n</defs></svg>\n<div class=\"page\">\n<header>\n<div class=\"brand\">\n<svg viewBox=\"0 0 76 63\" fill=\"currentColor\" aria-hidden=\"true\">\n<defs><path id=\"pine\" d=\"M10 0Q8 10 3 16L7 15Q6 19 1 24L6 23Q5 27 0 32L9 30L9 39H11L11 30L20 32Q15 27 14 23L19 24L13 15L17 16Q12 10 10 0\"/></defs>\n<use href=\"#pine\" transform=\"translate(2 21) scale(.8)\"/><use href=\"#pine\" transform=\"translate(51 4) scale(1.13)\"/><use href=\"#pine\" transform=\"translate(60 26) scale(.78)\"/><use href=\"#pine\" transform=\"translate(11 5) scale(.86)\"/>\n<path stroke=\"var(--paper)\" stroke-width=\"2\" d=\"M16 54l4-27 12 1-3 28zm28 1-3-29 12-1 5 31zM13 24l9-8 27-2 12 6-4 9-45 3z\"/>\n<path d=\"M1 56Q24 47 35 54Q48 48 75 55L56 56L64 58H11L20 56ZM35 2l1.5 4 4 1-4 1.5L35 13l-1.5-4.5-4-1.5 4-1Z\"/>\n<path d=\"M17 25l9-5 18-3-16 5ZM22 33l4-1-6 15ZM44 32l4-1-2 14ZM51 18l6 3-4 3Z\" fill=\"var(--paper)\"/>\n</svg><span>Dolmenwood Tools</span></div>\n<div class=\"subtitle\">Party Inventory</div>\n<div class=\"tools\" id=\"tools\"></div>\n</header>\n<div id=\"sticky\"><nav id=\"tabs\" aria-label=\"Party members\"></nav><div id=\"resources\" aria-label=\"Group resources\"></div></div>\n<main id=\"sheet\"></main>\n<footer><span>Party Inventory</span><span>✦</span><button id=\"mode\" data-action=\"settings\"></button></footer>\n</div>\n<dialog closedby=\"closerequest\" id=\"modal\" aria-labelledby=\"modalName\"></dialog>\n<div id=\"toast\" role=\"status\" hidden></div>\n";
@@ -26,13 +27,18 @@ function resourceAmounts(actors,r,include){
  return actors.map((a,i)=>!include(i)?0:a.items.reduce((v,it)=>v+resourceUnits(it,types[it.t],r),0));
 }
 
+const categoryIcons={Weapon:'sword',Armor:'shield',Item:'box',Treasure:'gem',Container:'backpack',Foraged:'wheat',Consumable:'flask-round'};
+function itemImage(it){
+ const fallback=categoryIcons[kinds[it.t]]??'box';
+ return it.img?.src?{src:it.img.src,fallback}:fallback;
+}
 function resourceImage(r,actors){
  if(r.img!=null&&r.img!=='auto')return r.img;
- const [name,,kind]=r.rules[0]??[];
+ const [name]=r.rules[0]??[];
  if(name)for(const actor of actors){
   if(actor.linked===false)continue;
-  const found=actor.items.find(it=>normalize(it.name)===normalize(name)&&(!kind||types[it.t]===kind)&&it.img&&it.img!=='box');
-  if(found)return found.img;
+  const found=actor.items.find(it=>it.img&&it.img!=='box'&&resourceRule(it,types[it.t],r)===r.rules[0]);
+  if(found)return itemImage(found);
  }
  return r.fallback??'box';
 }
@@ -113,7 +119,7 @@ const glyphs={
  load:'<circle cx="12" cy="6" r="3.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M5 8h14l3 13H2z"/>'
 };
 const icon=n=>glyphs[n]?`<svg viewBox="0 0 24 24" class="i glyph" aria-hidden="true">${glyphs[n]}</svg>`:`<svg aria-hidden="true" class="i"><use href="#i-${esc(n)}"/></svg>`;
-const art=n=>n?.src?`<img class="art native-art" src="${esc(n.src)}" alt="">`:Number.isInteger(n)?`<span class="art" aria-hidden="true" style="background-position:${n%4*100/3}% ${Math.floor(n/4)*100/3}%"></span>`:icon(n||'box');
+const art=n=>n?.src?`<img class="art native-art" src="${esc(n.src)}" alt="" ${n.fallback?'data-item-fallback="'+esc(n.fallback)+'"':''}>`:Number.isInteger(n)?`<span class="art" aria-hidden="true" style="background-position:${n%4*100/3}% ${Math.floor(n/4)*100/3}%"></span>`:icon(n||'box');
 const avatar=i=>db.actors[i]?.img?'<span class="avatar">'+art(db.actors[i].img)+'</span>':i<partyIndex?'<span class="avatar extra-icon">'+icon('user-round')+'</span>':i>partyIndex?'<span class="avatar extra-icon">'+icon(db.actors[i].type==='Horse'?'wheat':'boxes')+'</span>':i===partyIndex?`<span class="chest">${art(4)}</span>`:`<span class="avatar">${art(i)}</span>`;
 const btn=(action,body,label='',cls='btn',disabled=false)=>`<button type="button" class="${cls}" data-action="${action}" ${label?'aria-label="'+esc(label)+'" title="'+esc(label)+'"':''} ${disabled?'disabled':''}>${body}</button>`;
 const ib=(cmd,symbol,title,cls='square',disabled=false)=>btn(cmd,icon(symbol),title,cls,disabled);
@@ -680,7 +686,7 @@ function showAddition(note){
  const toast=$('toast'),dest=names[note.to],title=note.q+' × '+note.name;
  toast.classList.add('gm-alert');
  toast.hidden=false;
- toast.innerHTML=btn('arrival:'+note.id,art(it.img)+
+ toast.innerHTML=btn('arrival:'+note.id,itemArt(it)+
   `<span class="delivery"><span class="destination">${tr("GM added to")} ${esc(dest)}</span><strong>${esc(title)}</strong></span><span class="view-item">${tr("View")} ${icon('chevron-right')}</span>`,
   `${tr("GM added")} `+title+' '+tr('to')+' '+dest+tr(". View item"),'open-delivery')+
   ib('dismiss-alert','x',tr("Dismiss notification"),'dismiss-alert');
@@ -756,7 +762,13 @@ function treasureTotal(test,source=treasureItems(actor())){
  return `<span class="gold-total" title="${tr('Total value in gold pieces')}">${icon('coins')}${sum}</span>`;
 }
 const personalMark=it=>it.protected?`<span class="personal" title="${tr('Do not distribute')}">${icon('lock-keyhole')}</span>`:'';
-const itemArt=it=>art(it.img);
+function itemArt(it){return art(itemImage(it))}
+// Image errors do not bubble. A single capture listener covers all rendered rows and dialogs.
+root.addEventListener('error',event=>{
+ const img=event.target;
+ const fallback=img.dataset?.itemFallback;
+ if(img.tagName==='IMG'&&Object.values(categoryIcons).includes(fallback))img.outerHTML=icon(fallback);
+},true);
 function displayName(it,cls){
  const text=esc(it.name);
  return it.magical?'<span class="'+cls+' magical" title="'+tr('Magical item')+'">'+text+'</span>':'<span class="'+cls+'">'+text+'</span>';
@@ -1129,7 +1141,7 @@ function jumpStowed(){
 }
 function renderHeader(unread){
   root.querySelector('.subtitle').textContent=tr('Party Inventory');
-  root.querySelector('footer span').textContent=tr('Party Inventory');
+  root.querySelector('footer span').textContent=tr('Party Inventory')+' v'+game.modules.get(key).version;
   $('tabs').setAttribute('aria-label',tr('Party members'));
   $('resources').setAttribute('aria-label',tr('Group resources'));
   dock.setAttribute('aria-label',tr('Go to Stowed Items'));
@@ -1290,7 +1302,23 @@ function valueFields(it){
 }
 const moneyText=it=>it.cost+' '+moneyUnit(it.costDenomination);
 function showDescriptionLinks(it){
- if(/@UUID\[|\[\[\s*\/r(?:oll)?\s/i.test(it.description))descriptionLinks($('modal').querySelector('.desc'),it.description,actor().uuid,it.uid,tr,signal);
+ const box=$('modal').querySelector('.desc');
+ if(!box)return;
+ if(it.notesHTML && it.description){
+  box.innerHTML=formattedNotes(it.notesHTML);
+  if(box.firstElementChild)box.classList.add('formatted');
+ }
+ const editor=$('editNotes');
+ if(editor){
+  editor.innerHTML=box.innerHTML && it.description ? box.innerHTML : '';
+  editor.defaultValue=editor.innerHTML;
+  editor.onpaste=event=>{
+   event.preventDefault();
+   document.execCommand('insertText',false,event.clipboardData.getData('text/plain'));
+  };
+  editor.ondrop=event=>event.preventDefault();
+ }
+ descriptionLinks(box,actor().uuid,it.uid,tr,signal);
 }
 function summary(it){
  const info=[];
@@ -1324,8 +1352,8 @@ function editFields(it){
  <label class="spaced"><span class="cap">${tr('Item type')}</span><select id="editType" ${full?'disabled':''}>${typeOptions(it.t,allowContainer)}</select></label>
  ${hint?'<div class="note">'+hint+'</div>':''}
  <div class="note" id="type-warning" hidden>${tr('Changing type creates a replacement item. Its UUID changes and type-specific properties may be lost.')}</div>
- <label class="spaced"><span class="cap">${tr("Description")}</span><textarea rows="4" id="editNotes" maxlength="30000">${esc(it.description??'')}</textarea></label>
- <div class="note">${tr('Editing the description replaces its formatting with plain text.')}</div></details>`;
+ <div class="spaced"><span class="cap" id="notesLabel">${tr("Description")}</span>
+ <div id="editNotes" class="formatted" role="textbox" aria-labelledby="notesLabel" aria-multiline="true" contenteditable="true"></div></div></details>`;
 }
 function itemEdits(it){
  const data={...priceInput(),...extraEdits()};
@@ -1336,7 +1364,7 @@ function itemEdits(it){
  }
  const name=$('editName').value.trim(),notes=$('editNotes');
  if(name!==it.name)data.name=name;
- if(notes.value!==notes.defaultValue)data.description=notes.value;
+ if(notes.innerHTML!==notes.defaultValue){data.description=notes.innerHTML;data.formatted=true;}
  return data;
 }
 function watchWeight(it){
@@ -1856,7 +1884,7 @@ function beginDrag(d){
  d.row.classList.add('origin');
  d.ghost=document.createElement('div');
  d.ghost.id='ghost';
- d.ghost.innerHTML=art(d.it.img)+'<span>'+d.it.q+' × '+esc(d.it.name)+'</span>';
+ d.ghost.innerHTML=itemArt(d.it)+'<span>'+d.it.q+' × '+esc(d.it.name)+'</span>';
  surface.append(d.ghost);
  if(d.touch){
   d.ghost.classList.add('touch-card');
