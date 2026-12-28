@@ -14,6 +14,20 @@ Who can carry the loot without slowing everyone down? How much light is left? Pa
 
 The movable overlay stays visible when you close the inventory. Hover over a total to see the breakdown by character. Here the party travels at speed 20 and has nine torches, twelve hours of lantern light and seven rations.
 
+## Key features
+
+- **Character tabs** — Switch between party members, equip or stow gear, manage containers, and adjust quantities and charges.
+- **Item transfers** — Move gear between characters or give someone part of a stack.
+- **Encumbrance** — Compare character speeds and see how many equipped and stowed slots each adventurer can use at their current speed.
+- **Load optimization** — Preview who would receive which items or coins and how fast the party would travel. The optimizer minimizes transfers and skips items marked **Do not distribute**.
+- **Coins and payments** — Give coins to another character or preview a payment before spending party funds.
+- **Treasure** — Mark valuables to show their worth in gold. The GM can hide an item’s value and exclude it from the total until it’s revealed.
+- **Shared resources** — Set up counters for supplies such as torches and rations, then choose which inventories count toward each total.
+- **Party overlay** — Keep party speed, coin and treasure values, occupied slots, and supplies visible during play. Optional animations highlight changes.
+- **Shared displays** — The GM can choose which character tabs everyone sees and enable inventory-only mode for selected users.
+- **Activity log** — Review the last 400 entries, including item transfers, quantity changes, and moves made by the optimizer.
+
+
 ## Install
 
 1. In Foundry Setup, open **Add-on Modules → Install Module**. Paste this **Manifest URL** and click **Install**.
