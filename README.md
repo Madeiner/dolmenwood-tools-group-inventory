@@ -12,6 +12,12 @@ A Foundry VTT module for easily managing multiple character inventories, designe
 
 The movable overlay stays visible when you close the inventory. Hover over a total to see the breakdown by character. Here the party travels at speed 20 and has nine torches, twelve hours of lantern light and seven rations.
 
+## Optimize the party’s load
+
+![Optimize preview with all four characters selected and a proposed transfer from Astrid to Shandor Forlocke](docs/images/party-optimize.png)
+
+Choose who takes part in **Optimize** and review the suggested transfers. Here, moving just one platinum ingot from Astrid to Shandor Forlocke doubles the party’s speed from **10 to 20**. Nothing moves until you select **Apply moves**.
+
 ## Key features
 
 - **Character tabs** — Switch between party members, equip or stow gear, manage containers, and adjust quantities and charges.
