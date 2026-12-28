@@ -107,7 +107,7 @@ export function registerDisplay(onChange, reset) {
 }
 
 // Isolated from the inventory window. Only aggregate values reach the TV.
-export function createOverlay(world, {partySummary:summarize,markup},openInventory,dock=null) {
+export function createOverlay(world, {partySummary:summarize,partyDetails,markup},openInventory,dock=null) {
   const controller = new AbortController();
   const {signal} = controller;
   const host = document.createElement('div');
@@ -127,6 +127,13 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
     svg{width:18px;height:20px;fill:currentColor;pointer-events:none}
     .data{display:flex;min-width:0;overflow:auto;scrollbar-width:thin;align-items:center;white-space:nowrap;overscroll-behavior:contain}
     .stat{display:flex;align-items:center;gap:8px;min-height:26px;margin:6px 0;padding:0 14px;font-variant-numeric:tabular-nums}
+    .stat[data-stat]:hover{background:#533c2a}
+    .breakdown{position:fixed;inset:auto;margin:0;padding:9px 12px;width:max-content;min-width:min(185px,90vw);max-width:min(360px,96vw);
+      overflow:auto;overscroll-behavior:contain;color:#fff4db;background:#271f1a;border:1px solid #c29a6e;border-radius:6px;
+      box-shadow:0 5px 16px #150c0459;font:16px/1.3 DPI-Poly,Georgia,serif;overflow-wrap:anywhere}
+    .breakdown strong{display:block;color:#ffdc91;font:700 .82em/1.3 DPI-Hewitt,Arial,sans-serif;text-transform:uppercase;margin-bottom:5px}
+    .breakdown div{display:flex;justify-content:space-between;gap:18px;padding:4px 0;border-top:1px solid #80604488}
+    .breakdown b{font-size:1em;color:#ffdc91;text-align:right;font-variant-numeric:tabular-nums}
     .stat+.stat{border-left:1px solid #806044}
     .stat span{font:700 13px/1 DPI-Hewitt,Arial,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#f1ddbd}
     b{font:700 20px/1 DPI-Poly,Georgia,serif;color:#fff9ed}
@@ -181,13 +188,13 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
     bar.style.maxWidth=((innerWidth-12)/(position.scale??1))+'px';
     bar.classList.toggle('compact',!!position.compact);
     label(grip,position.compact?t("Restore party overlay"):t("Move party overlay"));
-    const dx=Math.max(0,innerWidth-host.offsetWidth-12),dy=Math.max(0,innerHeight-host.offsetHeight-12);
+    const dx=Math.max(0,innerWidth-host.offsetWidth-12),dy=Math.max(0,innerHeight-host.offsetHeight-6);
     host.style.left=Math.round(6+dx*(position.x??0.5))+'px';
-    host.style.top=Math.round(6+dy*(position.y??0))+'px';
+    host.style.top=Math.round(dy*(position.y??0))+'px';
   }
   function move(x,y) {
     const ratio=(n,max)=>Math.max(0,Math.min(1,(n-6)/Math.max(1,max-12)));
-    position={...position,x:ratio(x,innerWidth-host.offsetWidth),y:ratio(y,innerHeight-host.offsetHeight)};
+    position={...position,x:ratio(x,innerWidth-host.offsetWidth),y:clamp(y/Math.max(1,innerHeight-host.offsetHeight-6),0,1)};
     place();
   }
   function save() { return game.settings.set(ID,'barPosition',{...position}); }
@@ -240,6 +247,54 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
   for (const type of ['pointerdown','pointermove','pointerup','click','dblclick','wheel','keydown','keyup']) {
     root.addEventListener(type,e=>e.stopPropagation());
   }
+  // A top-layer popover avoids clipping by the scrolling bar and the Foundry window.
+  const tip=document.createElement('div');
+  tip.id='party-details';
+  tip.className='breakdown';
+  tip.popover='manual';
+  tip.setAttribute('role','tooltip');
+  root.append(tip);
+  let snapshot,anchor,timer;
+  const weightOf=(item,method)=>world.itemWeight(item,method);
+  function hide(){
+    clearTimeout(timer);
+    anchor?.removeAttribute('aria-describedby');
+    anchor=null;
+    if(tip.matches(':popover-open'))tip.hidePopover();
+  }
+  function leave(){clearTimeout(timer);timer=setTimeout(hide,130)}
+  function show(cell){
+    clearTimeout(timer);timer=null;
+    if(anchor!==cell)hide();
+    anchor=cell;
+    const rows=partyDetails(snapshot,cell.dataset.stat,weightOf);
+    const title=document.createElement('strong');
+    title.textContent=cell.dataset.label;
+    tip.replaceChildren(title);
+    if(!rows.length)tip.append('—');
+    for(const [name,value] of rows){
+      const line=document.createElement('div'),amount=document.createElement('b');
+      amount.textContent=value;
+      line.append(name,amount);
+      tip.append(line);
+    }
+    const rect=cell.getBoundingClientRect();
+    const below=innerHeight-rect.bottom-12,above=rect.top-12;
+    const up=below<Math.min(300,rows.length*32+50)&&above>below;
+    tip.style.maxHeight=Math.min(innerHeight*.6,up?above:below)+'px';
+    tip.style.fontSize=16*(dock?1:position.scale??1)+'px';
+    if(!tip.matches(':popover-open'))tip.showPopover();
+    cell.setAttribute('aria-describedby',tip.id);
+    tip.style.left=clamp(rect.left+(rect.width-tip.offsetWidth)/2,4,innerWidth-tip.offsetWidth-4)+'px';
+    tip.style.top=(up?rect.top-tip.offsetHeight-6:rect.bottom+6)+'px';
+  }
+  tip.onpointerenter=()=>{clearTimeout(timer);timer=null};
+  tip.onpointerleave=leave;
+  data.onscroll=hide;
+  bar.addEventListener('pointerdown',hide);
+  window.addEventListener('resize',hide,{signal});
+  window.addEventListener('blur',hide,{signal});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')hide()},{signal,capture:true});
   function add(label,value,cls='',detail,img,action) {
     const interactive=(dock&&action)||action==='coin-log';
     const cell=document.createElement(interactive?'button':'div');
@@ -248,13 +303,21 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
       cell.onclick=()=>dock?dock.live.overlayAction(action):openInventory(undefined,action);
     }
     cell.className='stat '+cls;
-    if(action)cell.dataset.stat=action;
+    if(action){
+      cell.dataset.stat=action;
+      cell.dataset.label=label;
+      cell.onpointerenter=e=>{if(e.pointerType!=='touch'&&!drag&&!sizing)show(cell)};
+      cell.onpointerleave=leave;
+      cell.onfocus=()=>{if(cell.matches(':focus-visible'))show(cell)};
+      cell.onblur=hide;
+      cell.addEventListener('click',hide,{capture:true});
+    }
     for (const [tag,part] of [['span',label],['b',value],['small',detail]]) {
       if (part==null) continue;
       const el=document.createElement(tag);
       if(tag==='span'&&iconMode&&img!=null){
         el.className='symbol';
-        cell.title=label;
+        if(!action)cell.title=label;
         el.setAttribute('aria-label',label);
         el.setAttribute('role','img');
         if(img?.src){
@@ -298,9 +361,14 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
   function refresh() {
     try {
       const state=world.readOverlay();
-      const row=summarize(state, (it,method)=>world.itemWeight(it,method));
+      snapshot=state;
+      const row=summarize(state,weightOf);
       const key=JSON.stringify(row);
-      if (key===previous&&state.party===previousParty) return;
+      if (key===previous&&state.party===previousParty){
+        if(anchor&&!timer)show(anchor);
+        return;
+      }
+      hide();
       previous=key;
       const left=data.scrollLeft;
       data.replaceChildren();
@@ -318,6 +386,7 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
       data.scrollLeft=left;
       place();
     } catch (error) {
+      hide();
       previous=null;
       trackSpeed(undefined,undefined);
       data.replaceChildren();
@@ -333,6 +402,7 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
   observer.observe(host);
   window.addEventListener('resize',place,{signal});
   const dispose=()=>{
+    hide();
     clearTimeout(speedTimer);
     controller.abort();observer.disconnect();host.remove();
     if(dock)delete dock.surface.dataset.docked;

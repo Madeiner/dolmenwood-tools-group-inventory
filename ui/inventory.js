@@ -37,22 +37,58 @@ function resourceImage(r,actors){
  return r.fallback??'box';
 }
 const treasureStacks=a=>a.items.filter(treasureItem);
+function purseSummary(entries,state){
+ let copper=0n,slots=0;
+ for(const a of entries){
+  copper+=a.c.reduce((s,n,d)=>s+BigInt(n??0)*10n**BigInt(d),0n);
+  slots+=Math.ceil(a.c.reduce((n,q)=>n+q,0)/(state.perSlot||100));
+ }
+ return {copper,slots};
+}
+function treasureSummary(entries,state,itemWeight){
+ const treasure=entries.flatMap(treasureStacks);
+ return {cp:treasure.reduce((sum,it)=>sum+stackCopper(it),0n),
+  weight:treasure.reduce((sum,it)=>sum+itemWeight(it,state.method),0),count:treasure.length};
+}
+const resourceText=(n,r)=>Number(n.toFixed(4)).toLocaleString(language(),{maximumFractionDigits:4})+(r.unit?' '+r.unit:'');
+// Use the same readable snapshot as the counters. Hidden tabs contribute anonymously.
+export function partyDetails(state,key,itemWeight){
+ const resource=key.startsWith('res:')?state.resources[Number(key.slice(4))]:null;
+ const members=resource?state.actors.filter(a=>a.linked&&a.counted):state.actors.slice(0,state.partyIndex);
+ const groups=members.filter(a=>!a.hiddenTab).map(a=>[a.label||a.name,[a]]);
+ const other=members.filter(a=>a.hiddenTab);
+ if(other.length)groups.push([tr('Other members'),other]);
+ const rows=[];
+ for(const [name,actors] of groups){
+  if(resource){
+   const n=resourceAmounts(actors,resource,()=>true).reduce((a,b)=>a+b,0);
+   if(n)rows.push([name,resourceText(n,resource)]);
+  }else if(key==='coin-log'){
+   const {copper,slots}=purseSummary(actors,state);
+   if(copper)rows.push([name,gold(copper)+' · '+loadUnits(slots,true)]);
+  }else if(key==='party-treasure'){
+   const {cp,weight,count}=treasureSummary(actors,state,itemWeight);
+   if(count)rows.push([name,gold(cp)+' · '+loadUnits(weight,true)]);
+  }else if(key==='party-load'){
+   const speed=Math.min(...actors.map(a=>a.speed).filter(Number.isFinite));
+   if(Number.isFinite(speed))rows.push([name,speed]);
+  }
+ }
+ if(key==='party-load')rows.sort((a,b)=>a[1]-b[1]);
+ return rows;
+}
 function partySummary(state,itemWeight){
  const entries=state.actors.slice(0,state.partyIndex);
  const speeds=entries.map(a=>a.speed).filter(Number.isFinite);
- const coins=entries.reduce((totals,a)=>totals.map((q,d)=>q+BigInt(a.c[d]??0)),[0n,0n,0n,0n]);
- // Dolmenwood rounds each adventurer's purse separately.
- const coinWeight=loadUnits(entries.reduce((sum,a)=>sum+Math.ceil(a.c.reduce((n,q)=>n+q,0)/(state.perSlot||100)),0),true);
- const copper=coins.reduce((s,n,d)=>s+n*10n**BigInt(d),0n);
+ const {copper,slots}=purseSummary(entries,state);
+ const coinWeight=loadUnits(slots,true);
  const coinValue=(copper/100n).toLocaleString(language())+' '+moneyUnit('gp');
- const treasure=entries.flatMap(treasureStacks);
- const cp=treasure.reduce((sum,it)=>sum+stackCopper(it),0n);
- const weight=treasure.reduce((sum,it)=>sum+itemWeight(it,state.method),0);
+ const {cp,weight}=treasureSummary(entries,state,itemWeight);
  const include=i=>state.actors[i].linked&&state.actors[i].counted;
  const resources=state.resources.flatMap((r,index)=>{
   if(!r.enabled)return [];
   const n=resourceAmounts(state.actors,r,include).reduce((a,b)=>a+b,0);
-  return [[resourceLabel(r),Number(n.toFixed(4)).toLocaleString(language(),{maximumFractionDigits:4})+(r.unit?' '+r.unit:''),resourceImage(r,state.actors),index]];
+  return [[resourceLabel(r),resourceText(n,r),resourceImage(r,state.actors),index]];
  });
 
  return {coinWeight,coinValue,partial:state.partial,available:state.actors.some(a=>a.linked),
@@ -364,8 +400,8 @@ function availablePlan(){
 }
 function partyActions(){
  if(!gm())return '';
- return '<div class="opt-pair">'+btn('give',icon('coins')+tr('Give coins'),'','optimize give')+
-  btn('pay',icon('arrow-right-left')+tr('Pay someone'),'','optimize pay')+'</div>';
+ return '<div class="opt-pair">'+btn('give',tr('+ Coins'),tr('The party receives coins'),'optimize give')+
+  btn('pay',tr('− Coins'),tr('The party spends coins'),'optimize pay')+'</div>';
 }
 const movable=(it,a)=>!isBag(it)&&!it.e&&!it.nativeEquipped&&!it.protected&&!parentBag(it,a)?.protected&&it.q>0;
 // Unknown items can move without contributing to any treasure totals.
@@ -476,7 +512,7 @@ function payment(give){
  if(!gm())return;
  const ids=db.actors.flatMap((a,i)=>allowed(i)&&a.hasCoins&&a.editable?[i]:[]);
  const active=ids.includes(db.active)?db.active:ids[0];
- const title=tr(give?'Give coins':'Pay someone');
+ const title=tr(give?'+ Coins':'− Coins');
  if(!ids.length)return modal(title,'<p>'+tr('No editable coin purse is available.')+'</p>'+btn('close',tr('Close')));
  const partyName=i=>i===-1?tr('Outside the party'):names[i];
  function picks(side,selected){
@@ -720,11 +756,7 @@ function treasureTotal(test,source=treasureItems(actor())){
  return `<span class="gold-total" title="${tr('Total value in gold pieces')}">${icon('coins')}${sum}</span>`;
 }
 const personalMark=it=>it.protected?`<span class="personal" title="${tr('Do not distribute')}">${icon('lock-keyhole')}</span>`:'';
-function itemArt(it){
- const image=art(it.img);
- if(!it.magical)return image;
- return '<span class="magic-art" aria-hidden="true"><i></i><i></i><i></i><i></i>'+image+'</span>';
-}
+const itemArt=it=>art(it.img);
 function displayName(it,cls){
  const text=esc(it.name);
  return it.magical?'<span class="'+cls+' magical" title="'+tr('Magical item')+'">'+text+'</span>':'<span class="'+cls+'">'+text+'</span>';
@@ -758,7 +790,8 @@ function toggleGroup(bagId){
  render();
 }
 const splitting=()=>prefs.splitZero&&!stash();
-const zeroBag=bag=>splitting()&&slots(bag)===0&&contents(bag).every(it=>slots(it)===0);
+const zeroBag=bag=>splitting()&&slots(bag)===0&&contents(bag).length>0&&contents(bag).every(it=>slots(it)===0);
+const inZeroPanel=it=>isBag(it)?zeroBag(it):splitting()&&slots(it)===0;
 function bagRow(bag,k,zero=false){
  const closed=collapsed.has(groupId(bag.bagId));
  const load=used(bag),free=room(bag),own=slots(bag);
@@ -876,7 +909,7 @@ function weightlessPanel(){
   rows+=zeroBag(bag)?bagRow(bag,k,true):section(bag.name,groups(false,bag.bagId,true),'bag'+k);
  }
  if(!rows)return '';
- const heading='<span class="section-title">'+tr('Weightless items')+'</span>'+treasureTotal(it=>slots(it)===0);
+ const heading='<span class="section-title">'+tr('Weightless items')+'</span>'+treasureTotal(inZeroPanel);
  return panel('splitZero',heading,rows,'','weightless-panel');
 }
 function list(e,load){
@@ -889,7 +922,7 @@ function list(e,load){
  const weight=stash()||!slotMode()
   ?loadLabel(actor().items.reduce((sum,it)=>sum+(it.e===e&&!parentBag(it)?.ignoreEncumbrance?slots(it):0),0))
   :slotGauge(e,load);
- const heading='<span class="section-title">'+title+'</span><span class="section-totals">'+weight+treasureTotal(it=>it.e===e&&(!splitting()||slots(it)!==0))+'</span>';
+ const heading='<span class="section-title">'+title+'</span><span class="section-totals">'+weight+treasureTotal(it=>it.e===e&&!inZeroPanel(it))+'</span>';
  return panel(stash()?'package-open':e?'person':'store',heading,rows||`<div class="empty">${tr("No items here.")}</div>`,canEdit()?btn('add:'+Number(e),icon('plus'),`${tr("Add to")} `+title,'add-gear'):'',stash()?'full':'',e?'eq':'st');
 }
 
@@ -1140,7 +1173,43 @@ function render(){
  $('mode').textContent=live.only?tr("Settings"):live.windowed?tr("Close inventory"):tr("Return to Foundry");
  return true;
 }
+// Preserve the live form (including unsaved fields) when opening a child dialog.
+const pages=[];
+const dialog=$('modal');
+let outside;
+function onBackdrop(event){
+ const r=dialog.getBoundingClientRect();
+ return event.target===dialog&&(event.clientX<r.left||event.clientX>=r.right||
+   event.clientY<r.top||event.clientY>=r.bottom);
+}
+dialog.addEventListener('pointerdown',e=>{
+ outside=e.isPrimary&&e.button===0&&onBackdrop(e)?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+});
+function checkBackdrop(e){
+ if(outside&&(outside.id!==e.pointerId||!onBackdrop(e)||
+    Math.hypot(e.clientX-outside.x,e.clientY-outside.y)>6))outside=null;
+}
+dialog.addEventListener('pointermove',checkBackdrop);
+dialog.addEventListener('pointerup',e=>{
+ checkBackdrop(e);
+ if(outside)outside.released=true;
+});
+dialog.addEventListener('pointercancel',()=>{outside=null});
+dialog.addEventListener('click',e=>{
+ const back=outside?.released&&onBackdrop(e);
+ outside=null;
+ if(!back||busy)return;
+ e.stopPropagation();
+ const previous=pages.pop();
+ if(!previous)return closeModal();
+ dialog.replaceChildren(...previous.nodes);
+ dialog.scrollTop=previous.scroll;
+ previous.focus?.focus({preventScroll:true});
+});
+dialog.addEventListener('close',()=>{if(!dialog.open){pages.length=0;outside=null}});
 function modal(title,body){
+ outside=null;
+ if(!dialog.open)pages.length=0;
  dismissAlert();
  $('modal').innerHTML=`<h2 id="modalName">${esc(title)}${ib('close','x',tr("Close"),'')}</h2><div class="inner">${body}</div>`;
  if(!$('modal').open)$('modal').showModal();
@@ -1935,7 +2004,16 @@ signal?.addEventListener('abort',()=>{
 root.addEventListener('click',event=>{
  if(suppressTap&&event.detail){event.preventDefault();suppressTap=false;return}
  const el=event.target.closest('[data-action]');
- if(el&&!el.disabled)run(el.dataset.action);
+ if(!el||el.disabled)return;
+ const action=el.dataset.action;
+ const cancelEdit=action==='config'&&el.closest('form');
+ const child=dialog.open&&dialog.contains(el)&&!cancelEdit&&
+  /^(item|move|money|remove|addinside|consume|member-tabs|users|logout|edit|edit-section|add-section|sources|config|optimize|unlink|delres)(:|$)/.test(action);
+ const previous=child&&{nodes:Array.from(dialog.childNodes),scroll:dialog.scrollTop,focus:el};
+ run(action);
+ if(previous&&dialog.open&&dialog.firstChild!==previous.nodes[0])pages.push(previous);
+ if(cancelEdit)pages.pop();
+ if(action==='settings')pages.length=0;
 });
 if(!live.only){
  $('mode').dataset.action='exit';

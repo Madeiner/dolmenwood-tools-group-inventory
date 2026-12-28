@@ -1050,47 +1050,27 @@ main{margin-top:12px}
 .consume .glyph{width:22px;height:22px}
 .item-title .wrap>.small,.item-title .wrap>.big{display:block}
 .item-title .wrap>.big{margin-top:3px}
-.magical{color:#123d88;font-weight:700}
-.bagrow .magical{paint-order:stroke fill;-webkit-text-stroke:2px #fff4dc}
-
-/* Keep the glow behind the artwork. Only the small perimeter lights move. */
-.magic-art{
- position:relative;display:inline-grid;place-items:center;isolation:isolate;
- flex:none;pointer-events:none;vertical-align:middle;
+/* One highlight sweeps across the glyphs, then rests between passes. */
+.magical{--ink:#143e85;color:var(--ink);font-weight:700;width:fit-content;max-width:100%}
+.bagrow .magical{--ink:#cff3ff}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none){
+ @supports (background-clip:text){
+  .magical{
+   background-image:linear-gradient(105deg,var(--ink) 39%,#146eda 45%,#38bbff 48%,#b5faff 50%,#38bbff 52%,#146eda 55%,var(--ink) 61%);
+   background-size:300% 100%;background-clip:text;color:transparent;
+   animation:dpi-shimmer 3.6s linear infinite;
+  }
+  .bagrow .magical{background-color:#cff3ff}
+ }
 }
-.magic-art>.i{width:32px;height:32px}
-.item-title .magic-art>.i{width:54px;height:54px}
-.magic-art::before{
- content:"";position:absolute;inset:-28%;z-index:-2;border-radius:50%;
- background:radial-gradient(ellipse,#c1f6ff 20%,#42cdff 46%,#2595ff80 57%,transparent 72%);
-}
-.magic-art>i{
- position:absolute;z-index:-1;width:5px;height:5px;border-radius:50%;
- background:radial-gradient(circle at 38% 32%,white 12%,#9bf6ff 38%,#008aef 78%);
- box-shadow:0 0 3px #027eff,0 0 6px #49dfff;
-}
-.magic-art>i:nth-child(1){left:-8%;top:65%}
-.magic-art>i:nth-child(2){left:19%;top:-9%;animation-delay:-.9s}
-.magic-art>i:nth-child(3){right:-8%;top:42%;animation-delay:-1.6s}
-.magic-art>i:nth-child(4){right:16%;bottom:-8%;animation-delay:-.4s}
-@media (prefers-reduced-motion:no-preference){
- .magic-art::before{animation:dpi-aura 1.35s ease-in-out infinite alternate}
- .magic-art>i{animation:dpi-wisp 2.2s ease-in-out infinite}
-}
-@keyframes dpi-aura{
- from{opacity:.48;transform:scale(.88)}
- to{opacity:1;transform:scale(1.09)}
-}
-@keyframes dpi-wisp{
- 0%{opacity:0;transform:translate(-1px,6px) scale(.5)}
- 40%{opacity:1;transform:translate(1px,0) scale(1.15)}
- 100%{opacity:0;transform:translate(-2px,-9px) scale(.4)}
-}
-@container inventory-panel (max-width:445px){
- .identity .magic-art>:is(.art,.i){--size:23px;width:23px;height:23px}
+@keyframes dpi-shimmer{
+ 0%{background-position:100% 0}
+ 44%,100%{background-position:0 0}
 }
 .desc button.dice-link::before{content:"⚄ ";font-size:1.05em}
 .desc .dice-link + [role=status]{font-weight:bold;color:#235a40}
 .purse-title .coin-history,.coin-panel .coin-history{background:none;border:0;box-shadow:none;padding:0;min-height:0;height:auto;color:inherit;font:inherit;text-transform:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .coin-history:hover{text-decoration-style:solid}
 #coin-reason{width:100%;margin-bottom:8px}
+.opt-pair .optimize.give,#optimizer-row .optimize.give{color:#226440}
+.opt-pair .optimize.pay,#optimizer-row .optimize.pay{color:#a12720}
