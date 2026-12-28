@@ -241,11 +241,11 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
     root.addEventListener(type,e=>e.stopPropagation());
   }
   function add(label,value,cls='',detail,img,action) {
-    const interactive=dock&&action;
+    const interactive=(dock&&action)||action==='coin-log';
     const cell=document.createElement(interactive?'button':'div');
     if(interactive){
       cell.type='button';
-      cell.onclick=()=>dock.live.overlayAction(action);
+      cell.onclick=()=>dock?dock.live.overlayAction(action):openInventory(undefined,action);
     }
     cell.className='stat '+cls;
     if(action)cell.dataset.stat=action;
@@ -308,7 +308,7 @@ export function createOverlay(world, {partySummary:summarize,markup},openInvento
       else {
         if (row.partial) add(t("Partial"),null,'partial');
         add(t('Slowest speed'),row.speed,'speed',null,'footprints','party-load');
-        add(t('Coins'),row.coinValue,'carried-coins',row.coinWeight,'coins');
+        add(t('Coins'),row.coinValue,'carried-coins',row.coinWeight,'coins','coin-log');
         if(!dock||preferences().resources){
           add(t('Party treasure'),row.value,'treasure',row.weight,4,'party-treasure');
           for (const [name,value,img,index] of row.resources) add(name,value,'',null,img,'res:'+index);

@@ -187,13 +187,14 @@ function stylesheet(root) {
   });
 }
 
-async function open(focusUuid) {
+async function open(focusUuid,action) {
   if(!enabled||!supportsSlots())return warnMethod();
   if(typeof focusUuid!=='string')focusUuid=undefined;
   if (!world) return ui.notifications.warn(t("Party Inventory is waiting for Dolmenwood."));
   if (session?.started) {
     if (session.app?.minimized) await session.app.maximize();
     session?.app?.bringToFront();
+    if(action==='coin-log')session?.live?.overlayAction(action);
     if(focusUuid)session?.live?.focusActor?.(focusUuid);
     return;
   }
@@ -251,6 +252,7 @@ async function open(focusUuid) {
     };
     current.updatePreferences=mountInventory({root,surface,live,signal});
     current.live=live;
+    if(action==='coin-log')live.overlayAction(action);
     if(current.desktop)await updateDisplay();
     surface.focus({preventScroll:true});
   } catch (error) {

@@ -211,6 +211,7 @@ dialog h2{overflow-wrap:anywhere}
 .bagrow,.bagrow:nth-child(odd){display:flex;background:#efe1cb;padding-right:4px;gap:6px;border-bottom:1px solid #d5b798}
 .bagrow .identity{flex:1}
 .bagrow .capacity{font:700 var(--fs14)/1.2 var(--sans);color:#67472a;white-space:nowrap}
+.bagrow .capacity small{display:block;text-align:right;font-size:var(--fs11);font-weight:400}
 .bagrow .capacity.atmax{color:var(--ruby)}
 .inside{border-left:4px solid #cdab81}
 .inside .identity{padding-left:9px}
@@ -1090,3 +1091,6 @@ main{margin-top:12px}
 }
 .desc button.dice-link::before{content:"⚄ ";font-size:1.05em}
 .desc .dice-link + [role=status]{font-weight:bold;color:#235a40}
+.purse-title .coin-history,.coin-panel .coin-history{background:none;border:0;box-shadow:none;padding:0;min-height:0;height:auto;color:inherit;font:inherit;text-transform:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.coin-history:hover{text-decoration-style:solid}
+#coin-reason{width:100%;margin-bottom:8px}

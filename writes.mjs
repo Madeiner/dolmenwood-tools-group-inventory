@@ -1,4 +1,4 @@
-import {canConsumeType} from './changes.mjs';
+import {canConsumeType,kinds} from './changes.mjs';
 import {storeAppraisal,storeGMNote} from './appraisals.mjs';
 import {t} from './locale.mjs';
 import {settlement} from './planner.mjs';
@@ -110,6 +110,36 @@ function roomFor(native,a,id,it,q,slots){
 async function updateItem(a,item,updates,options){
   check(await item.update(updates,options),t("The change was refused."));
 }
+// Build the new native Item before removing the old one. Keep the original
+// untouched if the new schema, permissions or a system hook reject the change.
+async function replaceType(actor,item,type,updates){
+  const before=item.toObject();
+  const data=copy(before);
+  delete data._id;
+  delete data._stats;
+  data.type=type;
+  for(const [path,value] of Object.entries(updates))foundry.utils.setProperty(data,path,value);
+  if(type==='Container'||item.type==='Container'){
+    Object.assign(data.system,{quantity:1,stackSize:1,equipped:false,containerId:''});
+    for(const key of ['capacitySlots','capacityCoins','ignoreEncumbrance','infiniteCapacity'])delete data.system[key];
+  }
+  const context={cause:'retype',from:item.type,to:type};
+  const [next]=await actor.createEmbeddedDocuments('Item',[data],{[ID]:context,renderSheet:false});
+  check(next&&next.id!==item.id,'Item creation was refused.');
+  try{
+    check(next.type===type&&actor.items.get(next.id)===next,stale);
+    check((next.system.quantity??1)===(data.system.quantity??1),stale);
+    check(actor.items.get(item.id)===item&&JSON.stringify(item.toObject())===JSON.stringify(before),stale);
+    check(!actor.items.contents.some(x=>x.system.containerId===item.id),stale);
+    check(await item.delete({[ID]:{...context,name:next.name}}),'Item removal was refused.');
+  }catch(error){
+    if(actor.items.has(item.id)&&actor.items.has(next.id)){
+      const undone=await next.delete({[ID]:{...context,rollback:true}}).catch(()=>false);
+      check(undone,'Could not undo the type change. Check the inventory.');
+    }
+    throw error;
+  }
+}
 function checkPair(from,to,party){
   check(from!==to&&canRead(from)&&canRead(to),denied);
   for(const a of [from,to]){
@@ -140,7 +170,9 @@ async function transfer(native,from,to,it,quantity,party){
     return {message:t("Transfer requested from the GM.")};
   }
 }
-async function transferCoins(native,party,moves,commit=saveBalances){
+const coinContext=(cause,p)=>({cause,batch:foundry.utils.randomID(),
+  reason:typeof p.reason==='string'?p.reason.trim().slice(0,160):''});
+async function transferCoins(native,party,moves,commit,stash){
   const pending=new Map();
   function balance(a){
     check(a.system.coins,t("This actor has no coin purse."));
@@ -153,8 +185,9 @@ async function transferCoins(native,party,moves,commit=saveBalances){
     check(metals.every(k=>valid(moved[k])&&source.coins[k]>=moved[k]),stale);
     if(from===party||to===party){
       check(moves.length===1,t("Select a single Stash transaction."));
-      const result=await native.requestPartyCoinMove({party,other:from===party?to:from,
+      const request=()=>native.requestPartyCoinMove({party,other:from===party?to:from,
         direction:from===party?'take':'deposit',coins:moved});
+      const result=await stash(from,to,moved,request);
       check(!result,t("Coin transfer refused."));
       return game.user.isGM?undefined:{message:t("Transfer requested from the GM.")};
     }
@@ -255,7 +288,7 @@ async function pay(native,p,resolve){
   }
   const pending=new Map();
   for(const {a,c,banked} of balances.values())pending.set(a,{coins:fields(c),banked});
-  await saveBalances(pending,{cause:p.give?'give':'pay',batch:foundry.utils.randomID()});
+  await saveBalances(pending,coinContext(p.give?'give':'pay',p));
   return {message:t('Payment completed.')};
 }
 
@@ -461,7 +494,7 @@ export async function writeInventory(world,action,p,view){
   if(action==='drop')return receiveDrop(world,p,view,resolve,party,slots);
   if(action==='settle')return pay(native,p,resolve);
   if(action==='optimize'){
-    const context={cause:'optimize',batch:foundry.utils.randomID(),speed:p.speed,next:p.next};
+    const context={...coinContext('optimize',p),speed:p.speed,next:p.next};
     check(slots&&p.ids.length>=2&&p.moves.length>0&&new Set(p.ids).size===p.ids.length&&p.ids.every(i=>
       i>=0&&i<view.partyIndex&&fresh.actors.slice(0,fresh.partyIndex).some(a=>a.uuid===view.actors[i]?.uuid)),stale);
     for(const i of p.ids)check(resolve(i).type==='Adventurer'&&owner(resolve(i)),denied);
@@ -521,7 +554,12 @@ export async function writeInventory(world,action,p,view){
   }
   if(p.uid)check(it&&native.GEAR_TYPES.includes(it.type),stale);
   if(action==='move')return transfer(native,a,resolve(p.to),it,p.q,party);
-  if(action==='money')return transferCoins(native,party,[{from:a,to:resolve(p.to),amounts:metals.map((_,i)=>i===p.k?p.q:0)}]);
+  if(action==='money'){
+    const context=coinContext('transfer',p);
+    return transferCoins(native,party,[{from:a,to:resolve(p.to),amounts:metals.map((_,i)=>i===p.k?p.q:0)}],
+      pending=>saveBalances(pending,context),
+      (from,to,moved,request)=>world.history.stashTransfer(from,to,moved,context,request));
+  }
   check(owner(a),denied);
   switch(action){
     case 'lock':
@@ -529,7 +567,7 @@ export async function writeInventory(world,action,p,view){
       return void await a.update({'system.playersMayTake':!a.system.playersMayTake});
     case 'balance':
       check(a.system.coins&&metals[p.k]&&valid(p.q),t("Invalid balance."));
-      return void await a.update({['system.coins.'+metals[p.k]]:p.q});
+      return void await a.update({['system.coins.'+metals[p.k]]:p.q},{[ID]:coinContext('balance',p)});
     case 'equip':
       check(it.type!=='Container'&&(!p.e||a.type==='Adventurer'),denied);
       if(p.bag)roomFor(native,a,p.bag,it,it.system.quantity,slots);
@@ -551,6 +589,13 @@ export async function writeInventory(world,action,p,view){
       return updateItem(a,it,{'system.quantity':q});
     }
     case 'edit':{
+      const retype=p.type!==undefined&&p.type!==it.type;
+      if(retype){
+        check(kinds.includes(p.type)&&native.GEAR_TYPES.includes(p.type),t('Check item details.'));
+        check(!a.items.contents.some(x=>x.system.containerId===it.id),'Empty this container before changing its type.');
+        if(p.type==='Container')check(!it.system.containerId&&!it.system.equipped&&
+          (it.system.quantity??1)===1&&p.q===1,'Only a single loose, stowed item can become a container.');
+      }
       const previous=it.flags?.[ID]?.unknownValue;
       if(p.unknown!==undefined)check(game.user.isGM&&typeof p.unknown==='boolean',denied);
       if(previous&&!game.user.isGM)check(p.cost===undefined&&p.costDenomination===undefined,denied);
@@ -597,6 +642,7 @@ export async function writeInventory(world,action,p,view){
       if(typeof p.magical==='boolean'&&!!it.flags?.[ID]?.magical!==p.magical)
         updates['flags.'+ID+'.magical']=p.magical;
       if(p.gmNote!==undefined)updates['flags.'+ID+'.noteRef']=await privateRecord(()=>storeGMNote(p.gmNote));
+      if(retype)return replaceType(a,it,p.type,updates);
       return updateItem(a,it,updates);
     }
     case 'remove':{

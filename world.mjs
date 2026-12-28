@@ -1,11 +1,10 @@
-import {changeFeed,types,canConsumeType} from './changes.mjs';
+import {changeFeed,types,canConsumeType,kinds} from './changes.mjs';
 import {t,phrase} from './locale.mjs';
 import {createHistory} from './history.mjs';
 import {writeInventory} from './writes.mjs';
 
 export const ID = 'dolmenwood-party-inventory';
 export const metals = ['copper','silver','gold','pellucidium'];
-const kinds = ['Weapon','Armor','Item','Treasure','Container','Foraged','Consumable'];
 const initialResources = [
   ['Torches',5,'',['Torch',1]],
   ['Lantern Hours',6,'h',['Oil Flask',4]],
@@ -157,7 +156,7 @@ export class FoundryInventory {
       this.logTimer=setTimeout(()=>{
         this.logTimer=null;
         if(!this.inventoryRefresh||!this.latest)return;
-        this.inventoryRefresh({...this.latest,log:this.history.list(this.latest.actors)});
+        this.inventoryRefresh({...this.latest,log:this.history.list(this.latest.actors),coinLog:this.history.list(this.latest.actors,true)});
       },40);
     };
     this.history.register(refresh,on,notify);
@@ -341,6 +340,7 @@ export class FoundryInventory {
       mode:game.user.name, identity:game.world.id+'-'+game.user.id, method, partial, partialParty,
       perSlot:game.settings.get('dolmenwood','coinsPerSlot')||100,
       locked:!party?.system.playersMayTake, resources:resourceConfig(prefs),
+      coinLog:brief||!includeLog?[]:this.history.list(actors,true),
       log:brief||!includeLog?[]:this.history.list(actors), revision:JSON.stringify(prefs)
     };
   }

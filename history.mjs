@@ -1,4 +1,4 @@
-import {canConsumeType} from './changes.mjs';
+import {canConsumeType,kinds,types} from './changes.mjs';
 import {t,language,phrase} from './locale.mjs';
 
 // Capture the two clocks at the hook, before the delay for Party chat cards.
@@ -41,6 +41,7 @@ function activity(actor,message){
   if(!Array.isArray(message))return actor+' · '+message;
   const [head,...details]=message;
   const [type]=head;
+  if(type==='retype')return phrase('{0} changed the type of {1} from {2} to {3}.',actor,quoted(head[1]),t(head[2]),t(head[3]));
   if(type==='consume'){
     const [,name,left]=head;
     if(!left)return phrase('{0} used the last unit of {1}.',actor,quoted(name));
@@ -112,8 +113,9 @@ function causeText(context){
 }
 function eventContext(options,id){
   const data=options?.[id];
-  if(!['optimize','give','pay','transfer'].includes(data?.cause))return;
-  return {cause:data.cause,batch:data.batch,speed:data.speed,next:data.next,rollback:!!data.rollback};
+  if(!['optimize','give','pay','transfer','balance'].includes(data?.cause))return;
+  return {cause:data.cause,reason:typeof data.reason==='string'?data.reason.trim().slice(0,160):'',
+    batch:data.batch,speed:data.speed,next:data.next,rollback:!!data.rollback};
 }
 const quantityKey='Quantity {0} → {1}';
 // Capture changes even while the inventory is closed. Newest events come first.
@@ -122,6 +124,24 @@ export function createHistory(id,canRead){
   let entries=[],stopped=false,storageWarning=false;
   try{entries=JSON.parse(localStorage.getItem(key))||[]}catch{}
   entries=Array.isArray(entries)?entries.filter(e=>typeof e?.actor==='string'):[];
+  const monetary=e=>e.message?.[0]?.[0]==='Coins';
+  const batch=e=>e.context?.batch&&JSON.stringify([e.userId,e.context.cause,e.context.batch,!!e.context.rollback]);
+  // Keep the last twenty operations even when item activity fills the main log.
+  const coinKey=key+'.coins';
+  let recent=[];
+  try{recent=JSON.parse(localStorage.getItem(coinKey))||[]}catch{}
+  if(!Array.isArray(recent)||!recent.length)recent=entries.filter(monetary);
+  function trimCoins(){
+    const keys=new Set();
+    recent=recent.filter(e=>{
+      if(!e?.actor||!monetary(e))return false;
+      const key=batch(e)||e;
+      if(keys.size>=20&&!keys.has(key))return false;
+      keys.add(key);
+      return true;
+    });
+  }
+  trimCoins();
   // Remove earlier public prices from the players' recent event list.
   const hidden=new Map();
   function conceal(item){
@@ -153,7 +173,7 @@ export function createHistory(id,canRead){
   function persist(){
     clearTimeout(saveTimer);
     saveTimer=undefined;
-    try{localStorage.setItem(key,JSON.stringify(entries))}
+    try{localStorage.setItem(key,JSON.stringify(entries));localStorage.setItem(coinKey,JSON.stringify(recent))}
     catch(error){
       if(!storageWarning)ui.notifications.warn(t('The activity log could not be saved on this device. Recent entries may be lost when you close the game.'));
       storageWarning=true;
@@ -222,23 +242,56 @@ export function createHistory(id,canRead){
       const at=entries.findIndex(e=>!(e.at>event.at));
       entries.splice(at<0?entries.length:at,0,event);
     }else entries.unshift(event);
+    if(monetary(event)){recent.unshift(event);trimCoins()}
     trimLog();
     scheduleSave();
   }
-  function list(actors){
+  function list(actors,money=false){
     const byId=new Map(actors.map((a,i)=>[a.uuid,i]));
-    return entries.flatMap(e=>{
+    // If a member left the party, fill gaps from older visible log entries.
+    let source=entries;
+    if(money){
+      const fingerprint=e=>JSON.stringify([e.actor,e.userId,e.at,e.message,batch(e)]);
+      const known=new Set(recent.map(fingerprint));
+      source=[...recent,...entries.filter(e=>monetary(e)&&!known.has(fingerprint(e)))];
+    }
+    return source.flatMap(e=>{
       const to=byId.get(e.actor),a=actors[to];
       if(!a?.linked)return [];
       const name=a.label||a.name;
       let cached=formatted.get(e);
       if(!cached||cached.name!==name||cached.lang!==language()){
         cached={name,lang:language(),row:{time:localTime(e),worldDate:worldDate(e.date),color:e.color??'#634435',
-          who:e.who,cause:causeText(e.context),msg:activity(name,e.message)}};
+          who:e.who,cause:causeText(e.context),msg:activity(name,e.message),
+          ...(monetary(e)?{batch:batch(e),reason:e.context?.reason}:{})}};
         formatted.set(e,cached);
       }
       return [{...cached.row,ids:[to],addition:e.addition?{...e.addition,to}:undefined}];
     });
+  }
+  // The native Stash request accepts no document options. Match only
+  // the two exact expected balance changes, never an arbitrary next edit.
+  const requests=new Set();
+  async function stashTransfer(from,to,moved,context,request){
+    const changes=new Map([from,to].map(a=>[a.uuid,Object.entries(moved).filter(([,n])=>n)
+      .map(([k,n])=>[k,a.system.coins[k]??0,(a.system.coins[k]??0)+(a===from?-n:n)])]));
+    const ticket={changes,context};
+    requests.add(ticket);
+    const expire=()=>requests.delete(ticket);
+    try{
+      const result=await request();
+      if(result||game.user.isGM)expire();
+      else if(requests.has(ticket))setTimeout(expire,8000);
+      return result;
+    }catch(error){expire();throw error}
+  }
+  function match(a,old,coins){
+    for(const ticket of requests){
+      const expected=ticket.changes.get(a.uuid);
+      if(!expected||!expected.every(([k,x,y])=>(old[k]??0)===x&&coins[k]===y))continue;
+      if(Object.keys(coins).some(k=>coins[k]!==old[k]&&!expected.some(([m])=>m===k)))continue;
+      return ticket;
+    }
   }
   function register(refresh,on=Hooks.on.bind(Hooks),notify=()=>{}){
     window.addEventListener('pagehide',flush);
@@ -266,6 +319,7 @@ export function createHistory(id,canRead){
       const data=state(item);
       items.set(item.uuid,data);
       notify({a,item,after:data});
+      if(options?.[id]?.cause==='retype')return;
       const event={a,item,itemId:item.id,userId,q:data.q,stamp:timestamp(),context:eventContext(options,id)};
       if(event.context?.cause==='optimize'){
         record(a,userId,receipt(item,data),
@@ -331,11 +385,24 @@ export function createHistory(id,canRead){
       items.delete(item.uuid);
       if(!('weightSlots' in item.system)||!canRead(item.parent))return;
       notify({a:item.parent,item,before:state(item)});
+      const conversion=options?.[id];
+      if(conversion?.cause==='retype'){
+        if(!conversion.rollback)record(item.parent,userId,[['retype',conversion.name,
+          types[kinds.indexOf(item.type)],types[kinds.indexOf(conversion.to)]]]);
+        return;
+      }
       if(options?.[id]?.cause==='consume'&&canConsumeType(item.type)&&item.system.quantity===1){
         consumption(item,0,userId);
         return;
       }
       record(item.parent,userId,[['Removed {0} × {1}',item.system.quantity??1,item.name]],null,{context:eventContext(options,id)});
+    });
+    on('preUpdateActor',(a,changes,options)=>{
+      if(!game.user.isGM||!requests.size||!a.system.coins||options[id])return;
+      const old=a.system.coins,coins={...old,...changes.system?.coins};
+      for(const k of Object.keys(old))coins[k]=changes['system.coins.'+k]??coins[k];
+      const ticket=match(a,old,coins);
+      if(ticket)options[id]=ticket.context;
     });
     on('updateActor',(a,changes,options,userId)=>{
       if(!a.system.coins||!canRead(a)||a.isToken)return;
@@ -346,10 +413,18 @@ export function createHistory(id,canRead){
       if(!old)return;
       const delta=Object.keys(coins).filter(k=>old[k]!==coins[k]).map(k=>[k+' {0} → {1}',old[k],coins[k]]);
       if(!delta.length)return;
-      const context=eventContext(options,id);
+      let context=eventContext(options,id);
+      if(requests.size&&game.users.get(userId)?.isGM){
+        const ticket=match(a,old,coins);
+        if(ticket&&(!context||context.batch===ticket.context.batch)){
+          context=ticket.context;
+          ticket.changes.delete(a.uuid);
+          if(!ticket.changes.size)requests.delete(ticket);
+        }
+      }
       if((context?.cause==='give'||context?.cause==='pay')&&game.users.get(userId)?.isGM)notify({a,coins,old,context});
       record(a,userId,[['Coins'],...delta],null,{context});
     });
   }
-  return {register,list,stop};
+  return {register,list,stop,stashTransfer};
 }
